@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PageWright</string>
+    <string name="about">About</string>
+    <string name="empty_title">No recent files</string>
+    <string name="empty_body">Opening, marking up and signing PDFs arrive in the next versions. This is PageWright 0.0.1, the first build.</string>
+</resources>
