@@ -89,6 +89,12 @@ class ReaderFragment : PdfViewerFragment() {
         reader.onImmersive(enterImmersive)
     }
 
+    /** Jumps to a page, counted from 0, as "Go to page" asks. */
+    fun goToPage(page: Int) {
+        reporting = true
+        pdfView.scrollToPage(page)
+    }
+
     /** No edit button: marking up and signing come in a later version. */
     override fun checkAnnotationIntentResolvability(uri: Uri): Boolean = false
 }

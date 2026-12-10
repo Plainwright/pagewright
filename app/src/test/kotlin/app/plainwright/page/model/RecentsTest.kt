@@ -7,8 +7,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RecentsTest {
-    private fun file(uri: String, opened: Long, name: String = uri, page: Int = 0, pages: Int? = null) =
-        RecentFile(uri = uri, name = name, size = 1000, pageCount = pages, lastOpened = opened, lastPage = page)
+    private fun file(
+        uri: String,
+        opened: Long,
+        name: String = uri,
+        page: Int = 0,
+        pages: Int? = null,
+        starred: Boolean = false,
+    ) = RecentFile(uri = uri, name = name, size = 1000, pageCount = pages, lastOpened = opened, lastPage = page, starred = starred)
 
     @Test
     fun lastOpenedComesFirst() {
@@ -30,12 +36,32 @@ class RecentsTest {
     }
 
     @Test
-    fun theListStopsAtTheLimitAndTheOldestFallOff() {
+    fun theOldestFallOffPastTheLimit() {
         val files = (1..Recents.MAX + 3).map { file("f$it", it.toLong()) }
-        val list = Recents.arrange(files)
-        assertEquals(Recents.MAX, list.size)
-        assertEquals("f${Recents.MAX + 3}", list.first().uri)
-        assertEquals(listOf("f3", "f2", "f1"), Recents.overflow(files).sortedByDescending { it.lastOpened }.map { it.uri })
+        assertEquals(listOf("f3", "f2", "f1"), Recents.overflow(files).map { it.uri })
+    }
+
+    @Test
+    fun starredFilesNeverFallOff() {
+        val old = file("old", 0, starred = true)
+        val files = listOf(old) + (1..Recents.MAX + 1).map { file("f$it", it.toLong()) }
+        val gone = Recents.overflow(files).map { it.uri }
+        assertEquals(listOf("f1"), gone)
+    }
+
+    @Test
+    fun theStarredTabShowsOnlyStarredFiles() {
+        val files = listOf(file("a", 1, starred = true), file("b", 2), file("c", 3, starred = true))
+        assertEquals(listOf("c", "a"), Recents.visible(files, starredOnly = true, query = "").map { it.uri })
+        assertEquals(listOf("c", "b", "a"), Recents.visible(files, starredOnly = false, query = "").map { it.uri })
+    }
+
+    @Test
+    fun searchMatchesPartOfTheNameInAnyCase() {
+        val files = listOf(file("1", 1, "Lease agreement.pdf"), file("2", 2, "Invoice March.pdf"), file("3", 3, "lease notes.pdf"))
+        assertEquals(listOf("3", "1"), Recents.visible(files, starredOnly = false, query = "  LEASE ").map { it.uri })
+        assertTrue(Recents.visible(files, starredOnly = false, query = "tax").isEmpty())
+        assertEquals(listOf("1"), Recents.visible(files.map { it.copy(starred = it.uri == "1") }, starredOnly = true, query = "lease").map { it.uri })
     }
 
     @Test
@@ -52,6 +78,12 @@ class RecentsTest {
         assertEquals(50L, after.lastOpened)
         assertEquals(4, after.lastPage)
         assertEquals(10, after.pageCount)
+    }
+
+    @Test
+    fun openingAgainKeepsTheStar() {
+        val before = file("a", 1, starred = true)
+        assertTrue(Recents.opened(before, "a", "a.pdf", size = 5, now = 9).starred)
     }
 
     @Test

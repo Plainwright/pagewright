@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * A file size the way phones show it: 1,000 bytes to a KB, one decimal below 10 and whole numbers above.
+ * A file size the way the file list shows it: 1,000 bytes to a KB, always one decimal ("576.3 KB").
  * Null when the size isn't known.
  */
 fun fileSizeLabel(bytes: Long?): String? {
@@ -16,16 +16,30 @@ fun fileSizeLabel(bytes: Long?): String? {
     val units = listOf("KB", "MB", "GB", "TB")
     var value = bytes / 1000.0
     var unit = 0
-    // Round first, so 999,999 bytes reads "1.0 MB" rather than "1000 KB".
-    while (unit < units.lastIndex && rounded(value) >= 1000) {
+    // Round first, so 999,999 bytes reads "1.0 MB" rather than "1000.0 KB".
+    while (unit < units.lastIndex && Math.round(value * 10) / 10.0 >= 1000) {
         value /= 1000
         unit++
     }
-    val text = if (value < 9.95) String.format(Locale.ROOT, "%.1f", value) else rounded(value).toLong().toString()
-    return "$text ${units[unit]}"
+    return String.format(Locale.ROOT, "%.1f %s", value, units[unit])
 }
 
-private fun rounded(value: Double): Double = if (value < 9.95) Math.round(value * 10) / 10.0 else Math.round(value).toDouble()
+/** When a file was last opened, the way the file list says it. */
+sealed interface OpenedLabel {
+    /** Less than a minute ago, or a clock that went backwards. */
+    data object JustNow : OpenedLabel
+    data class MinutesAgo(val minutes: Int) : OpenedLabel
+    data class On(val day: DayLabel) : OpenedLabel
+}
+
+fun openedLabel(millis: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): OpenedLabel {
+    val minutes = (now - millis) / 60_000
+    return when {
+        minutes < 1 -> OpenedLabel.JustNow
+        minutes < 60 -> OpenedLabel.MinutesAgo(minutes.toInt())
+        else -> OpenedLabel.On(dayLabel(millis, now, zone))
+    }
+}
 
 /** How the list names the day a file was last opened. */
 sealed interface DayLabel {
@@ -63,6 +77,14 @@ fun DayLabel.dateText(): String? = when (this) {
  */
 data class PageProgress(val page: Int, val count: Int) {
     val fraction: Float get() = page.toFloat() / count
+}
+
+/**
+ * The page someone typed into "Go to page", as an index counted from 0, or null if it isn't a page of the file.
+ */
+fun pageIndexFromInput(text: String, pageCount: Int): Int? {
+    val number = text.trim().toIntOrNull() ?: return null
+    return if (number in 1..pageCount) number - 1 else null
 }
 
 /** Progress for a file last left on [lastPage] (counted from 0). Null until its page count is known. */

@@ -3,6 +3,29 @@
 Everything added, changed or removed in PageWright, newest first.
 Versions follow major.minor.patch. 1.0.0 will be the first public release, as part of Plainwright 1.0.
 
+## [0.0.3] - 2026-12-10
+
+### Added
+- Recent and Starred tabs on the first screen, with an underline under the chosen one. Star a file from its ⋯ menu
+  or from the reader. Starred files never fall off the list.
+- A small picture of each file's first page in the list. It is drawn by the PDF library's locked-down helper process
+  and kept in the cache.
+- A ⋯ on every file in the list: Share, Add to starred / Remove from starred, File info, Remove from recent files.
+  Long-press opens the same menu.
+- Search in the top bar of the first screen: filters recent files by name as you type.
+- Reader ⋯: Go to page (type a page number), and Add to starred.
+
+### Changed
+- Each file's line now reads type · when · size, for example "PDF · Just now · 576.3 KB". Sizes always have one
+  decimal, and files opened in the last hour say "Just now" or "12 min ago".
+- docs/FEEL.md rewritten from fifteen screenshots of Adobe Acrobat Reader on Android: what PageWright keeps, what it
+  leaves out (paywall, surveys, sign-in, cloud upsell, paid tools, AI, ads), and the layout planned for Fill & sign and
+  Add comment.
+- The recent files database moves to version 2 (adds stars); existing lists are kept.
+
+### Permissions
+- None.
+
 ## [0.0.2] - 2026-12-10
 
 ### Added

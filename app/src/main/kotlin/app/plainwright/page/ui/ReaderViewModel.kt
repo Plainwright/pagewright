@@ -30,6 +30,7 @@ data class ReaderState(
     val size: Long? = null,
     val pageCount: Int? = null,
     val page: Int = 0,
+    val starred: Boolean = false,
     val immersive: Boolean = false,
     val error: ReaderError? = null,
 )
@@ -60,10 +61,17 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
                         size = saved?.size ?: details?.size,
                         pageCount = it.pageCount ?: saved?.pageCount,
                         page = saved?.lastPage ?: 0,
+                        starred = saved?.starred ?: false,
                     )
                 }
             }
         }
+    }
+
+    fun setStarred(starred: Boolean) {
+        val uri = _state.value.uri ?: return
+        _state.update { it.copy(starred = starred) }
+        viewModelScope.launch { dao.setStarred(uri.toString(), starred) }
     }
 
     /** Leaving the reader: the next file starts fresh, even if it is the same one. */

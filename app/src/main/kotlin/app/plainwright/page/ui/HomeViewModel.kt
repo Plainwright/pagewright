@@ -8,12 +8,20 @@ import app.plainwright.page.PageWrightApp
 import app.plainwright.page.data.RecentFile
 import app.plainwright.page.model.Recents
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** The two tabs on Home. */
+enum class HomeTab { RECENT, STARRED }
+
+/** What Home shows: [files] after the tab and search, and [total], the number of recent files before them. */
+data class HomeList(val files: List<RecentFile>, val total: Int, val starredTotal: Int)
 
 /** Recent files, and opening a file. */
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
@@ -21,9 +29,34 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = pw.database.recentFiles()
     private val files = pw.files
 
+    private val _tab = MutableStateFlow(HomeTab.RECENT)
+    val tab: StateFlow<HomeTab> = _tab.asStateFlow()
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query.asStateFlow()
+
     /** Null until the list has loaded, so the empty state doesn't flash. */
-    val recents: StateFlow<List<RecentFile>?> =
-        dao.observeAll().map(Recents::arrange).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val list: StateFlow<HomeList?> =
+        combine(dao.observeAll(), _tab, _query) { all, tab, query ->
+            HomeList(
+                files = Recents.visible(all, starredOnly = tab == HomeTab.STARRED, query = query),
+                total = all.size,
+                starredTotal = all.count { it.starred },
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val thumbnails get() = pw.thumbnails
+
+    fun setTab(value: HomeTab) {
+        _tab.value = value
+    }
+
+    fun setQuery(value: String) {
+        _query.value = value
+    }
+
+    fun setStarred(file: RecentFile, starred: Boolean) {
+        viewModelScope.launch { dao.setStarred(file.uri, starred) }
+    }
 
     /**
      * Records a file that just came from the file picker or "Open with", then calls [then] to show it.

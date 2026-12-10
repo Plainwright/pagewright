@@ -10,7 +10,21 @@
     <string name="unknown">Not known</string>
 
     <!-- Recent files -->
-    <string name="recent_files">Recent files</string>
+    <string name="tab_recent">Recent</string>
+    <string name="tab_starred">Starred</string>
+    <string name="search_files">Search recent files</string>
+    <string name="search_files_hint">Search by file name</string>
+    <string name="close_search">Close search</string>
+    <string name="clear_search">Clear search</string>
+    <string name="no_matches">No files named like \"%1$s\"</string>
+    <string name="empty_starred_title">No starred files</string>
+    <string name="empty_starred_body">Tap ⋯ next to a file, or ⋯ while reading it, and choose Add to starred. Starred files stay here, however long ago you opened them.</string>
+    <string name="starred">Starred</string>
+    <string name="star">Add to starred</string>
+    <string name="unstar">Remove from starred</string>
+    <string name="type_pdf">PDF</string>
+    <string name="just_now">Just now</string>
+    <string name="minutes_ago">%1$d min ago</string>
     <string name="open_file">Open a PDF</string>
     <string name="empty_title">No recent files</string>
     <string name="empty_body">Tap + to open a PDF from your phone, or open one from Files, email or chat and pick PageWright. Files you open show up here.</string>
@@ -30,6 +44,10 @@
     <!-- Reader -->
     <string name="search">Search</string>
     <string name="share">Share</string>
+    <string name="go_to_page">Go to page</string>
+    <string name="page_number">Page number</string>
+    <string name="page_range">1 to %1$d</string>
+    <string name="go">Go</string>
     <string name="file_info">File info</string>
     <string name="info_name">Name</string>
     <string name="info_size">Size</string>

@@ -1,5 +1,6 @@
 package app.plainwright.page.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -10,6 +11,7 @@ import androidx.room.PrimaryKey
  * @property size in bytes, or null when the app that holds the file doesn't say.
  * @property pageCount null until the file has been opened in the reader once.
  * @property lastPage the page the reader showed last, counted from 0.
+ * @property starred shown in the Starred tab.
  */
 @Entity(tableName = "recent_files")
 data class RecentFile(
@@ -19,4 +21,5 @@ data class RecentFile(
     val pageCount: Int?,
     val lastOpened: Long,
     val lastPage: Int = 0,
+    @ColumnInfo(defaultValue = "0") val starred: Boolean = false,
 )

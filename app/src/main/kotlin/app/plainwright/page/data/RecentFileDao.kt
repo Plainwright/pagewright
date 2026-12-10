@@ -25,6 +25,9 @@ interface RecentFileDao {
     @Query("UPDATE recent_files SET lastPage = :page WHERE uri = :uri")
     suspend fun setLastPage(uri: String, page: Int)
 
+    @Query("UPDATE recent_files SET starred = :starred WHERE uri = :uri")
+    suspend fun setStarred(uri: String, starred: Boolean)
+
     @Query("DELETE FROM recent_files WHERE uri IN (:uris)")
     suspend fun delete(uris: List<String>)
 }
