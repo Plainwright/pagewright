@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.PageWright" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.PageWright" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/page_red</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/page_red</item>
+        <item name="colorOnPrimaryContainer">@android:color/white</item>
+        <item name="colorSecondary">@color/page_red</item>
+        <item name="colorOnSecondary">@android:color/white</item>
         <item name="android:windowBackground">@color/night</item>
     </style>
 </resources>

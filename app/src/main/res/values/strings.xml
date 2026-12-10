@@ -1,7 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">PageWright</string>
-    <string name="about">About</string>
+    <string name="about_app">About PageWright</string>
+    <string name="more_options">More options</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <string name="undo">Undo</string>
+    <string name="back">Back</string>
+    <string name="unknown">Not known</string>
+
+    <!-- Recent files -->
+    <string name="recent_files">Recent files</string>
+    <string name="open_file">Open a PDF</string>
     <string name="empty_title">No recent files</string>
-    <string name="empty_body">Opening, marking up and signing PDFs arrive in the next versions. This is PageWright 0.0.1, the first build.</string>
+    <string name="empty_body">Tap + to open a PDF from your phone, or open one from Files, email or chat and pick PageWright. Files you open show up here.</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <plurals name="pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <string name="file_options">Options for %1$s</string>
+    <string name="remove_from_recents">Remove from recent files</string>
+    <string name="removed_from_recents">Removed %1$s from recent files</string>
+    <string name="missing_title">Can\'t open this file</string>
+    <string name="missing_body">%1$s may have been moved, renamed or deleted, or PageWright can no longer read it. To open it again, tap + and pick it.</string>
+
+    <!-- Reader -->
+    <string name="search">Search</string>
+    <string name="share">Share</string>
+    <string name="file_info">File info</string>
+    <string name="info_name">Name</string>
+    <string name="info_size">Size</string>
+    <string name="info_pages">Pages</string>
+    <string name="cant_open_title">Can\'t open this file</string>
+    <string name="cant_open_unreachable">It may have been moved, renamed or deleted, or PageWright can no longer read it. Open it again with + on the Recent files screen.</string>
+    <string name="cant_open_unreadable">It doesn\'t look like a PDF PageWright can read. It may be damaged, or not a PDF at all.</string>
+    <string name="back_to_recents">Back to recent files</string>
+
+    <!-- Clearer words for messages that come from the PDF viewer library. -->
+    <string name="error_cannot_open_password_protected_pdf">This PDF is locked with a password, and this phone can\'t unlock it yet. Installing the latest Google Play system update may help.</string>
+    <string name="file_error">PageWright can\'t read this file any more. It may have been moved or deleted.</string>
 </resources>

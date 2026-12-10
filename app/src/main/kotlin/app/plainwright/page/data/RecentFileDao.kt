@@ -1,0 +1,30 @@
+package app.plainwright.page.data
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface RecentFileDao {
+    @Query("SELECT * FROM recent_files")
+    fun observeAll(): Flow<List<RecentFile>>
+
+    @Query("SELECT * FROM recent_files")
+    suspend fun all(): List<RecentFile>
+
+    @Query("SELECT * FROM recent_files WHERE uri = :uri")
+    suspend fun get(uri: String): RecentFile?
+
+    @Upsert
+    suspend fun upsert(file: RecentFile)
+
+    @Query("UPDATE recent_files SET pageCount = :pageCount WHERE uri = :uri")
+    suspend fun setPageCount(uri: String, pageCount: Int)
+
+    @Query("UPDATE recent_files SET lastPage = :page WHERE uri = :uri")
+    suspend fun setLastPage(uri: String, page: Int)
+
+    @Query("DELETE FROM recent_files WHERE uri IN (:uris)")
+    suspend fun delete(uris: List<String>)
+}

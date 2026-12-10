@@ -3,6 +3,27 @@
 Everything added, changed or removed in PageWright, newest first.
 Versions follow major.minor.patch. 1.0.0 will be the first public release, as part of Plainwright 1.0.
 
+## [0.0.2] - 2026-12-10
+
+### Added
+- Open PDFs: the round + button at the bottom right opens Android's file picker, showing PDFs.
+- "Open with": PageWright is offered for PDFs in Files, email, chat and other apps, and opens them straight in the reader.
+- Reader, built on Google's Jetpack PDF viewer: scroll through pages, pinch and double-tap to zoom, drag the page
+  handle at the side, select and copy text, search with a count of matches and up and down arrows.
+- Reader top bar: back, the file name, search, and ⋯ with Share (Android's share menu) and File info (name, size, pages).
+- Files reopen on the page where you left them.
+- Recent files: last opened first, with size, page count, the day it was opened and how far you got.
+  Long-press a file, or tap its ⋯, to remove it from the list (with Undo). The file itself is never deleted.
+- Files that were moved, deleted or can no longer be read get a clear message and an offer to remove them from the list.
+- Password-protected PDFs ask for the password where the phone's PDF system supports it, and say clearly why not otherwise.
+- docs/FEEL.md: how PageWright should feel to people coming from Adobe Acrobat Reader and Xodo, written clean-room.
+
+### Changed
+- The empty first screen now explains how to open the first PDF.
+
+### Permissions
+- None. Files come through the system file picker or "Open with", which give PageWright that one file and nothing else.
+
 ## [0.0.1] - 2026-12-10
 
 ### Added
