@@ -4,7 +4,7 @@
 
 A free, open-source PDF reader and editor for Android, part of [Plainwright](https://plainwright.app): everyday apps with no ads, no paywalls and no account.
 
-> **Status: in development.** There is no release yet. The features below are the plan for Plainwright 1.0 and may change before release.
+> **Status: in development, version 0.0.1.** There is no release yet. The features below are the plan for Plainwright 1.0 and may change before release.
 > To hear when it's out, join the list at [plainwright.app](https://plainwright.app/#join).
 
 PageWright opens any PDF and lets you read it, mark it up, fill it in and sign it. It also merges, splits and reorders pages. Everything you add is saved inside the PDF, so other PDF apps see it too.
@@ -22,9 +22,33 @@ It's an alternative to apps like Adobe Acrobat Reader, Xodo.
 - Turn photos into a PDF
 - Open password-protected files
 
-## Permissions
+## Permissions (planned for 1.0)
 
 Nothing. Files come through the system file picker.
+
+## Requirements
+
+Android 11 or newer. The other Plainwright apps run on Android 9 and newer.
+
+## Build it yourself
+
+You need JDK 17 and the Android SDK (Android Studio includes both).
+The shared Plainwright code lives in the `common/` folder as a git submodule, so clone with `--recursive`:
+
+```
+git clone --recursive https://github.com/Plainwright/pagewright.git
+cd pagewright
+./gradlew assembleDebug
+```
+
+On Windows use `gradlew.bat assembleDebug`. The app is written to `app/build/outputs/apk/debug/`.
+If you cloned without `--recursive`, run `git submodule update --init` first.
+
+Every push and pull request is also built on GitHub Actions; the debug APK is attached to each run.
+
+## What changed
+
+See [CHANGELOG.md](CHANGELOG.md). Each version lists what was added, changed and removed.
 
 ## Guide
 

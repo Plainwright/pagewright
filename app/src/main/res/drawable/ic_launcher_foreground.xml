@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The PageWright glyph from the Plainwright icon set, centred in the 108dp adaptive-icon canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="6" android:translateY="6">
+        <path
+            android:pathData="M32 22 L54 22 L66 34 L66 74 L32 74 L32 22 Z M54 22 L54 34 L66 34 M39 60 C42 53 46 53 48 60 C50 67 55 67 58 60"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
