@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Only the window before Compose draws; the real look is PlainwrightTheme. -->
-    <style name="Theme.PageWright" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Compose screens use PlainwrightTheme. The PDF viewer is built from Material Components views,
+         so the window theme is a Material one, in PageWright red. Dark mode follows the phone. -->
+    <style name="Theme.PageWright" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/page_red</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/page_red</item>
+        <item name="colorOnPrimaryContainer">@android:color/white</item>
+        <item name="colorSecondary">@color/page_red</item>
+        <item name="colorOnSecondary">@android:color/white</item>
         <item name="android:windowBackground">@color/paper</item>
     </style>
 </resources>

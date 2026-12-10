@@ -4,12 +4,17 @@
 
 A free, open-source PDF reader and editor for Android, part of [Plainwright](https://plainwright.app): everyday apps with no ads, no paywalls and no account.
 
-> **Status: in development, version 0.0.1.** There is no release yet. The features below are the plan for Plainwright 1.0 and may change before release.
+> **Status: in development, version 0.0.3.** There is no release yet. Opening, reading and searching PDFs, Recent and Starred files, and Go to page work. The features below are the plan for Plainwright 1.0 and may change before release.
 > To hear when it's out, join the list at [plainwright.app](https://plainwright.app/#join).
 
 PageWright opens any PDF and lets you read it, mark it up, fill it in and sign it. It also merges, splits and reorders pages. Everything you add is saved inside the PDF, so other PDF apps see it too.
 
 It's an alternative to apps like Adobe Acrobat Reader, Xodo.
+
+## How it should feel
+
+PageWright should feel familiar to anyone coming from Adobe Acrobat Reader or Xodo: the buttons are where your thumb expects them.
+[docs/FEEL.md](docs/FEEL.md) lists what we keep, what we leave out on purpose, and how that page was written without copying anyone.
 
 ## Planned features
 

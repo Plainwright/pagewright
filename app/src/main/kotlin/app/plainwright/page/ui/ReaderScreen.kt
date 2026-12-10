@@ -1,0 +1,254 @@
+package app.plainwright.page.ui
+
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Numbers
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.fragment.compose.AndroidFragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.plainwright.page.R
+import app.plainwright.page.model.pageIndexFromInput
+import app.plainwright.page.reader.ReaderFragment
+
+/**
+ * One PDF: the top bar (back, file name, search, ⋯) over Google's PDF viewer.
+ * ⋯ has Go to page, Share, Add to starred and File info.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit) {
+    LaunchedEffect(uri) { vm.open(uri) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var fragment by remember { mutableStateOf<ReaderFragment?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var showInfo by rememberSaveable { mutableStateOf(false) }
+    var showGoTo by rememberSaveable { mutableStateOf(false) }
+
+    fun leave() {
+        vm.close()
+        onBack()
+    }
+
+    BackHandler {
+        val f = fragment
+        if (f != null && f.isTextSearchActive) f.isTextSearchActive = false else leave()
+    }
+
+    Scaffold(
+        topBar = {
+            AnimatedVisibility(
+                visible = !state.immersive || state.error != null,
+                enter = expandVertically(),
+                exit = shrinkVertically(),
+            ) {
+                TopAppBar(
+                    navigationIcon = {
+                        IconButton(onClick = ::leave) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                        }
+                    },
+                    title = {
+                        Text(
+                            state.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    actions = {
+                        if (state.error == null) {
+                            IconButton(onClick = { fragment?.isTextSearchActive = true }) {
+                                Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search))
+                            }
+                        }
+                        Box {
+                            IconButton(onClick = { menuOpen = true }) {
+                                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
+                            }
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                fun pick(action: () -> Unit) {
+                                    menuOpen = false
+                                    action()
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.go_to_page)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Numbers, contentDescription = null) },
+                                    enabled = state.error == null && (state.pageCount ?: 0) > 1,
+                                    onClick = { pick { showGoTo = true } },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.share)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
+                                    enabled = state.error == null,
+                                    onClick = { pick { shareFile(context, uri, state.name) } },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(if (state.starred) R.string.unstar else R.string.star)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            if (state.starred) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    onClick = { pick { vm.setStarred(!state.starred) } },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.file_info)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                                    onClick = { pick { showInfo = true } },
+                                )
+                            }
+                        }
+                    },
+                )
+            }
+        },
+    ) { padding ->
+        // With the top bar hidden, keep the pages clear of the status bar.
+        val content = if (state.immersive && state.error == null) Modifier.statusBarsPadding() else Modifier.padding(padding)
+        Box(Modifier.fillMaxSize().then(content)) {
+            key(uri) {
+                AndroidFragment<ReaderFragment>(modifier = Modifier.fillMaxSize()) { f ->
+                    fragment = f
+                    if (f.documentUri != uri) f.documentUri = uri
+                }
+            }
+            state.error?.let { error -> ReaderErrorPanel(error, onBack = ::leave) }
+        }
+    }
+
+    if (showInfo) {
+        FileInfoDialog(state.name, state.size, state.pageCount, onDismiss = { showInfo = false })
+    }
+    val count = state.pageCount
+    if (showGoTo && count != null) {
+        GoToPageDialog(
+            current = state.page + 1,
+            pageCount = count,
+            onGo = { index ->
+                showGoTo = false
+                fragment?.goToPage(index)
+            },
+            onDismiss = { showGoTo = false },
+        )
+    }
+}
+
+/** Asks for a page number, 1 to [pageCount], and goes there. */
+@Composable
+private fun GoToPageDialog(current: Int, pageCount: Int, onGo: (Int) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    val index = pageIndexFromInput(text, pageCount)
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.go_to_page)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { new -> text = new.filter { it.isDigit() }.take(6) },
+                modifier = Modifier.focusRequester(focus),
+                label = { Text(stringResource(R.string.page_number)) },
+                placeholder = { Text(current.toString()) },
+                supportingText = { Text(stringResource(R.string.page_range, pageCount)) },
+                isError = text.isNotEmpty() && index == null,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { index?.let(onGo) }),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { index?.let(onGo) }, enabled = index != null) { Text(stringResource(R.string.go)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun ReaderErrorPanel(error: ReaderError, onBack: () -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                stringResource(R.string.cant_open_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                stringResource(
+                    when (error) {
+                        ReaderError.UNREACHABLE -> R.string.cant_open_unreachable
+                        ReaderError.UNREADABLE -> R.string.cant_open_unreadable
+                    },
+                ),
+                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.Center) {
+                Button(onClick = onBack) { Text(stringResource(R.string.back_to_recents)) }
+            }
+        }
+    }
+}
