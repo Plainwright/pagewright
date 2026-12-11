@@ -40,7 +40,8 @@ its own icon and colours, and words things in its own voice. The screenshots the
 | A round + button at the bottom right opens a file | Acrobat | Round + at the bottom right opens Android's file picker, filtered to PDFs. | 0.0.2 |
 | How far you got in a file is shown in the list | Xodo | A thin progress line and "Page 3 of 12" under each file. | 0.0.2 |
 | PDFs in Files, email and chat apps offer the app under "Open with" | Acrobat, Xodo | PageWright is offered for every PDF and opens it straight in the reader. | 0.0.2 |
-| Tapping a file opens it in the reader, on the page where you left it | Acrobat, Xodo | Same. | 0.0.2 |
+| Tapping a file opens it in the reader, on the page where you left it | Acrobat, Xodo | Same. Reading to the bottom of the last page counts as finishing it. | 0.0.2, end of file in 0.0.4 |
+| Back from a PDF opened from another app returns to that app | Acrobat, Xodo | The phone's Back returns to the email, chat or Files app it came from. The ← in the top bar goes to Recent files. | 0.0.4 |
 | Pages scroll top to bottom in one strip; pinch and double-tap to zoom | Acrobat, Xodo | Same. | 0.0.2 |
 | A page number and a draggable scroll handle at the side | Acrobat, Xodo | Shown while you scroll; drag it to jump through long files. | 0.0.2 |
 | Go to a page by number | Acrobat, Xodo | ⋯ › Go to page asks for a page number and jumps there. | 0.0.3 |
@@ -94,5 +95,8 @@ The screenshots show all of these. PageWright removes them on purpose:
   select and copy text, search; share and file info; password prompt where the phone supports it.
 - **0.0.3:** Acrobat-style Home: Recent and Starred tabs, first-page pictures, "PDF · when · size" lines, a ⋯ on every
   file, search over recent files. Reader ⋯ gains Go to page and Add to starred.
+- **0.0.4:** fixes from daily use: the last page counts once you reach it, Back returns to the app a file came
+  from, nothing hides under the navigation buttons or camera cut-out, times stay current, quicker first-page
+  pictures, and clearer TalkBack labels.
 - **Later:** bottom bar with Files and Tools, Fill & sign, Add comment (highlight, draw, notes), night mode, merge,
   split, reorder, rotate and delete pages, photos to PDF, print.

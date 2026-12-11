@@ -12,15 +12,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -59,6 +63,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -77,13 +82,21 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.plainwright.page.R
 import app.plainwright.page.data.RecentFile
 import app.plainwright.page.data.Thumbnails
@@ -93,6 +106,7 @@ import app.plainwright.page.model.dateText
 import app.plainwright.page.model.fileSizeLabel
 import app.plainwright.page.model.openedLabel
 import app.plainwright.page.model.pageProgress
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The first screen: Recent and Starred tabs over the files opened before, and a + button to open another. */
@@ -110,15 +124,21 @@ fun RecentFilesScreen(
     val tab by vm.tab.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
     var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
+    // Only a search the person just opened brings up the keyboard, not one still open after reading a file.
+    var searchJustOpened by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<RecentFile?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val res = context.resources
+    val res = LocalResources.current
+    val now by rememberNow()
+    val insets = safeInsets
+    val barInsets = insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
 
     fun closeSearch() {
         searching = false
+        searchJustOpened = false
         vm.setQuery("")
     }
     BackHandler(enabled = searching) { closeSearch() }
@@ -126,24 +146,46 @@ fun RecentFilesScreen(
     fun remove(file: RecentFile) {
         vm.remove(file)
         scope.launch {
-            val result = snackbar.showSnackbar(
-                res.getString(R.string.removed_from_recents, file.name),
-                res.getString(R.string.undo),
-                duration = SnackbarDuration.Short,
-            )
-            if (result == SnackbarResult.ActionPerformed) vm.restore(file) else vm.forget(file)
+            var undo = false
+            try {
+                undo = snackbar.showSnackbar(
+                    res.getString(R.string.removed_from_recents, file.name),
+                    res.getString(R.string.undo),
+                    duration = SnackbarDuration.Short,
+                ) == SnackbarResult.ActionPerformed
+            } finally {
+                // Also when the message is cut short by opening a file: the removal then stands.
+                if (undo) vm.restore(file) else vm.forget(file)
+            }
         }
     }
 
     Scaffold(
+        contentWindowInsets = insets,
         topBar = {
             if (searching) {
-                SearchBar(query = query, onQuery = vm::setQuery, onClose = ::closeSearch)
+                SearchBar(
+                    query = query,
+                    onQuery = vm::setQuery,
+                    onClose = ::closeSearch,
+                    focusFirst = searchJustOpened,
+                    windowInsets = barInsets,
+                )
             } else {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.app_name), fontWeight = FontWeight.ExtraBold) },
+                    title = {
+                        Text(
+                            stringResource(R.string.app_name),
+                            modifier = Modifier.semantics { heading() },
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                    },
+                    windowInsets = barInsets,
                     actions = {
-                        IconButton(onClick = { searching = true }) {
+                        IconButton(onClick = {
+                            searchJustOpened = true
+                            searching = true
+                        }) {
                             Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search_files))
                         }
                         Box {
@@ -215,7 +257,6 @@ fun RecentFilesScreen(
                     starred = tab == HomeTab.STARRED && query.isBlank(),
                 )
                 else -> {
-                    val now = System.currentTimeMillis()
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
@@ -259,12 +300,21 @@ fun RecentFilesScreen(
     }
 }
 
+/** The top bar while searching. [focusFirst] puts the cursor in the field and brings up the keyboard. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
+private fun SearchBar(
+    query: String,
+    onQuery: (String) -> Unit,
+    onClose: () -> Unit,
+    focusFirst: Boolean,
+    windowInsets: WindowInsets,
+) {
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(Unit) { if (focusFirst) focus.requestFocus() }
     TopAppBar(
+        windowInsets = windowInsets,
         navigationIcon = {
             IconButton(onClick = onClose) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.close_search))
@@ -278,6 +328,8 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> U
                 placeholder = { Text(stringResource(R.string.search_files_hint)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                // The list already filters as you type, so the keyboard's search key just puts the keyboard away.
+                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { onQuery("") }) {
@@ -315,6 +367,7 @@ private fun RecentFileRow(
             .fillMaxWidth()
             .combinedClickable(
                 onClick = onClick,
+                onClickLabel = stringResource(R.string.open),
                 onLongClick = { menuOpen = true },
                 onLongClickLabel = stringResource(R.string.file_options, file.name),
             )
@@ -362,7 +415,8 @@ private fun RecentFileRow(
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     LinearProgressIndicator(
                         progress = { progress.fraction },
-                        modifier = Modifier.weight(1f).height(3.dp),
+                        // "Page 3 of 12" next to it says the same, so TalkBack reads it once.
+                        modifier = Modifier.weight(1f).height(3.dp).clearAndSetSemantics {},
                         strokeCap = StrokeCap.Round,
                         drawStopIndicator = {},
                         gapSize = 0.dp,
@@ -416,7 +470,9 @@ private fun RecentFileRow(
 @Composable
 private fun Thumbnail(file: RecentFile, thumbnails: Thumbnails) {
     val widthPx = with(LocalDensity.current) { 44.dp.roundToPx() }
-    val bitmap by produceState<android.graphics.Bitmap?>(null, file.uri, file.size) {
+    // A picture already in memory shows straight away, without the PDF mark blinking in first.
+    val shown = remember(file.uri, file.size, widthPx) { thumbnails.inMemory(file.uri, file.size, widthPx) }
+    val bitmap by produceState(shown, file.uri, file.size, widthPx) {
         value = thumbnails.firstPage(file.uri, file.size, widthPx)
     }
     val shape = RoundedCornerShape(4.dp)
@@ -440,6 +496,23 @@ private fun Thumbnail(file: RecentFile, thumbnails: Thumbnails) {
             )
         } else {
             Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+/**
+ * The time now, moved on every minute while the screen is in view and again when the person comes back to it,
+ * so "Just now" and "12 min ago" stay true.
+ */
+@Composable
+private fun rememberNow(): State<Long> {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    return produceState(System.currentTimeMillis(), lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = System.currentTimeMillis()
+                delay(60_000)
+            }
         }
     }
 }
@@ -474,7 +547,7 @@ private fun EmptyState(title: String, body: String?, starred: Boolean) {
         )
         Text(
             title,
-            modifier = Modifier.padding(top = 16.dp),
+            modifier = Modifier.padding(top = 16.dp).semantics { heading() },
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,

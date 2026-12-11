@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -52,6 +54,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,10 +71,13 @@ import app.plainwright.page.reader.ReaderFragment
 /**
  * One PDF: the top bar (back, file name, search, ⋯) over Google's PDF viewer.
  * ⋯ has Go to page, Share, Add to starred and File info.
+ *
+ * [onBack] is the ← in the top bar, which goes to Recent files. The phone's Back does the same, unless
+ * [onBackToSender] is given: a file another app handed over ("Open with") goes back to that app.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit) {
+fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit, onBackToSender: (() -> Unit)? = null) {
     LaunchedEffect(uri) { vm.open(uri) }
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -86,10 +93,17 @@ fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit) {
 
     BackHandler {
         val f = fragment
-        if (f != null && f.isTextSearchActive) f.isTextSearchActive = false else leave()
+        when {
+            f != null && f.isTextSearchActive -> f.isTextSearchActive = false
+            // A page still waiting to be saved is saved when the app closes (ReaderViewModel.onCleared).
+            onBackToSender != null -> onBackToSender()
+            else -> leave()
+        }
     }
 
+    val insets = safeInsets
     Scaffold(
+        contentWindowInsets = insets,
         topBar = {
             AnimatedVisibility(
                 visible = !state.immersive || state.error != null,
@@ -97,6 +111,7 @@ fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit) {
                 exit = shrinkVertically(),
             ) {
                 TopAppBar(
+                    windowInsets = insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                     navigationIcon = {
                         IconButton(onClick = ::leave) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -160,8 +175,9 @@ fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit) {
             }
         },
     ) { padding ->
-        // With the top bar hidden, keep the pages clear of the status bar.
-        val content = if (state.immersive && state.error == null) Modifier.statusBarsPadding() else Modifier.padding(padding)
+        // With the top bar hidden, keep the pages clear of the status bar, the navigation buttons and the camera
+        // cut-out, so the end of the last page and the page handle at the side can always be reached.
+        val content = if (state.immersive && state.error == null) Modifier.windowInsetsPadding(insets) else Modifier.padding(padding)
         Box(Modifier.fillMaxSize().then(content)) {
             key(uri) {
                 AndroidFragment<ReaderFragment>(modifier = Modifier.fillMaxSize()) { f ->
@@ -231,6 +247,7 @@ private fun ReaderErrorPanel(error: ReaderError, onBack: () -> Unit) {
         ) {
             Text(
                 stringResource(R.string.cant_open_title),
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,

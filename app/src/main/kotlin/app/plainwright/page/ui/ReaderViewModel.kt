@@ -6,6 +6,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.plainwright.page.PageWrightApp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,8 +48,13 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(ReaderState())
     val state: StateFlow<ReaderState> = _state.asStateFlow()
 
+    /** A page shown but not saved yet, as (file, page counted from 0); see [onPageShown]. */
+    private var unsaved: Pair<String, Int>? = null
+    private var saveLater: Job? = null
+
     fun open(uri: Uri) {
         if (_state.value.uri == uri) return
+        savePageNow()
         _state.value = ReaderState(uri = uri)
         viewModelScope.launch {
             val saved = dao.get(uri.toString())
@@ -76,6 +83,7 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Leaving the reader: the next file starts fresh, even if it is the same one. */
     fun close() {
+        savePageNow()
         _state.value = ReaderState()
     }
 
@@ -87,11 +95,38 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { dao.setPageCount(uri.toString(), pageCount) }
     }
 
+    /**
+     * The page on screen changed. It is saved once the pages stop moving for a moment, not for every page that
+     * flies past while someone flicks through a long file.
+     */
     fun onPageShown(uri: Uri, page: Int) {
         val current = _state.value
         if (current.uri != uri || current.page == page) return
         _state.update { it.copy(page = page) }
-        viewModelScope.launch { dao.setLastPage(uri.toString(), page) }
+        unsaved = uri.toString() to page
+        saveLater?.cancel()
+        saveLater = viewModelScope.launch {
+            delay(PAGE_SAVE_DELAY_MS)
+            saveLater = null
+            savePageNow()
+        }
+    }
+
+    /**
+     * Saves a page still waiting from [onPageShown] straight away. It runs in the app's own scope, so leaving the
+     * reader, or going straight back to the app that sent the file, can't cancel it.
+     */
+    private fun savePageNow() {
+        saveLater?.cancel()
+        saveLater = null
+        val (file, page) = unsaved ?: return
+        unsaved = null
+        pw.saves.launch { dao.setLastPage(file, page) }
+    }
+
+    // By now this view model's own scope has stopped, so the waiting save can't run there.
+    override fun onCleared() {
+        savePageNow()
     }
 
     fun onImmersive(immersive: Boolean) {
@@ -110,5 +145,9 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
             e = e.cause
         }
         return false
+    }
+
+    private companion object {
+        const val PAGE_SAVE_DELAY_MS = 600L
     }
 }
