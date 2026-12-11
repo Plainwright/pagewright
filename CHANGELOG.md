@@ -3,6 +3,39 @@
 Everything added, changed or removed in PageWright, newest first.
 Versions follow major.minor.patch. 1.0.0 will be the first public release, as part of Plainwright 1.0.
 
+## [0.0.4] - 2026-12-11
+
+Fixes from using 0.0.3 every day. No new features.
+
+### Fixed
+- Reading to the end of a file now counts: once the bottom of the last page is on screen, Recent files says
+  "Page 12 of 12" and the progress line is full. Before, it often stopped at the page before the last.
+- Back on the phone returns to the app a PDF came from (email, chat, Files) when it was opened with "Open with".
+  The ← in the top bar still goes to Recent files.
+- Reading full screen, the end of the last page and the page handle at the side no longer hide behind the
+  navigation buttons. Turned sideways, pages, the top bar and Recent files keep clear of the camera cut-out.
+- "Just now" and "12 min ago" stay true: Recent files updates them every minute and when you come back to the app.
+- First-page pictures show at once when you scroll back up Recent files, and pictures drawn before no longer wait
+  while another file is drawn. A file that can't be drawn, or takes more than 15 seconds, keeps its PDF mark and
+  isn't tried again until PageWright restarts.
+- Searching Recent files: the keyboard's search key now puts the keyboard away, and coming back from a file you
+  found no longer brings the keyboard up again.
+- The page you were on is saved even when you leave a file straight away, and flicking through a long file saves
+  the page once you stop instead of for every page that flies past.
+- A file removed from Recent files gives back PageWright's access to it, even if you open another file before the
+  Undo message goes.
+
+### Changed
+- The reader no longer uses the part of Google's PDF library that is meant for the library's own use, so a library
+  update is less likely to break it. Go to page waits until the pages are on screen.
+
+### Accessibility
+- TalkBack says "Double tap to open" on each file and reads its progress once, as "Page 3 of 12".
+- The PageWright title, empty-list titles and "Can't open this file" are headings, so TalkBack can jump to them.
+
+### Permissions
+- None.
+
 ## [0.0.3] - 2026-12-10
 
 ### Added

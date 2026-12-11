@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">PageWright</string>
     <string name="about_app">About PageWright</string>
     <string name="more_options">More options</string>
@@ -26,6 +26,7 @@
     <string name="just_now">Just now</string>
     <string name="minutes_ago">%1$d min ago</string>
     <string name="open_file">Open a PDF</string>
+    <string name="open">Open</string>
     <string name="empty_title">No recent files</string>
     <string name="empty_body">Tap + to open a PDF from your phone, or open one from Files, email or chat and pick PageWright. Files you open show up here.</string>
     <string name="today">Today</string>
@@ -57,7 +58,7 @@
     <string name="cant_open_unreadable">It doesn\'t look like a PDF PageWright can read. It may be damaged, or not a PDF at all.</string>
     <string name="back_to_recents">Back to recent files</string>
 
-    <!-- Clearer words for messages that come from the PDF viewer library. -->
-    <string name="error_cannot_open_password_protected_pdf">This PDF is locked with a password, and this phone can\'t unlock it yet. Installing the latest Google Play system update may help.</string>
-    <string name="file_error">PageWright can\'t read this file any more. It may have been moved or deleted.</string>
+    <!-- Clearer words for messages that come from the PDF viewer library, which shows them itself. -->
+    <string name="error_cannot_open_password_protected_pdf" tools:override="true" tools:ignore="UnusedResources">This PDF is locked with a password, and this phone can\'t unlock it yet. Installing the latest Google Play system update may help.</string>
+    <string name="file_error" tools:override="true" tools:ignore="UnusedResources">PageWright can\'t read this file any more. It may have been moved or deleted.</string>
 </resources>

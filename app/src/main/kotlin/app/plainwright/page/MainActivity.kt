@@ -51,23 +51,38 @@ class MainActivity : FragmentActivity() {
                 val home: HomeViewModel = viewModel()
                 val reader: ReaderViewModel = viewModel()
                 var route by rememberSaveable { mutableStateOf(Routes.HOME) }
+                // True while the reader shows a file another app handed over: the phone's Back returns to that app.
+                var handedOver by rememberSaveable { mutableStateOf(false) }
                 var missing by remember { mutableStateOf<RecentFile?>(null) }
 
+                fun read(uri: Uri, fromOtherApp: Boolean) {
+                    handedOver = fromOtherApp
+                    route = Routes.reader(uri)
+                }
+
                 val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                    if (uri != null) home.open(uri, keepAccess = true) { route = Routes.reader(it) }
+                    if (uri != null) home.open(uri, keepAccess = true) { read(it, fromOtherApp = false) }
                 }
 
                 val handed = incoming
                 LaunchedEffect(handed) {
                     if (handed != null) {
                         incoming = null
-                        home.open(handed, keepAccess = true) { route = Routes.reader(it) }
+                        home.open(handed, keepAccess = true) { read(it, fromOtherApp = true) }
                     }
                 }
 
                 val readerUri = Routes.readerUri(route)
                 when {
-                    readerUri != null -> ReaderScreen(uri = readerUri, vm = reader, onBack = { route = Routes.HOME })
+                    readerUri != null -> ReaderScreen(
+                        uri = readerUri,
+                        vm = reader,
+                        onBack = {
+                            handedOver = false
+                            route = Routes.HOME
+                        },
+                        onBackToSender = if (handedOver) ({ finish() }) else null,
+                    )
                     route == Routes.ABOUT -> {
                         BackHandler { route = Routes.HOME }
                         AboutPlainwrightScreen(
@@ -80,7 +95,7 @@ class MainActivity : FragmentActivity() {
                     else -> RecentFilesScreen(
                         vm = home,
                         onOpenFile = { picker.launch(arrayOf(PDF)) },
-                        onOpen = { file -> home.reopen(file, then = { route = Routes.reader(it) }, missing = { missing = it }) },
+                        onOpen = { file -> home.reopen(file, then = { read(it, fromOtherApp = false) }, missing = { missing = it }) },
                         missing = missing,
                         onMissingDismissed = { missing = null },
                         onAbout = { route = Routes.ABOUT },
