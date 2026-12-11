@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcut "Open a PDF": a plus on PageWright red. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/page_red" />
+    <foreground android:drawable="@drawable/ic_shortcut_open_foreground" />
+</adaptive-icon>

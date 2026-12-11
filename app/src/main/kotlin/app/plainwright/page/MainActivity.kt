@@ -24,6 +24,7 @@ import app.plainwright.page.ui.HomeViewModel
 import app.plainwright.page.ui.ReaderScreen
 import app.plainwright.page.ui.ReaderViewModel
 import app.plainwright.page.ui.RecentFilesScreen
+import app.plainwright.page.widget.HomeScreenLinks
 
 /** PageWright's colour: red, with white text on top of it. */
 val PageRed = Color(0xFFDC2626)
@@ -39,13 +40,14 @@ private object Routes {
 
 /** A FragmentActivity, because the PDF viewer is a Fragment hosted inside Compose. */
 class MainActivity : FragmentActivity() {
-    /** A PDF handed over by another app ("Open with"), waiting to be opened. */
-    private var incoming by mutableStateOf<Uri?>(null)
+    /** What another app, the widget or a shortcut asked for, waiting to be done. */
+    private var incoming by mutableStateOf<Request?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) incoming = pdfFrom(intent)
+        HomeScreenLinks.keepInSync(application as PageWrightApp)
+        if (savedInstanceState == null) incoming = Requests.from(intent)
         setContent {
             PlainwrightTheme(accent = PageRed, onAccent = Color.White) {
                 val home: HomeViewModel = viewModel()
@@ -60,15 +62,35 @@ class MainActivity : FragmentActivity() {
                     route = Routes.reader(uri)
                 }
 
+                fun goHome() {
+                    if (Routes.readerUri(route) != null) reader.close()
+                    handedOver = false
+                    route = Routes.HOME
+                }
+
                 val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                     if (uri != null) home.open(uri, keepAccess = true) { read(it, fromOtherApp = false) }
                 }
 
-                val handed = incoming
-                LaunchedEffect(handed) {
-                    if (handed != null) {
-                        incoming = null
-                        home.open(handed, keepAccess = true) { read(it, fromOtherApp = true) }
+                val request = incoming
+                LaunchedEffect(request) {
+                    incoming = null
+                    when (request) {
+                        null -> Unit
+                        is Request.HandedOver -> home.openAll(request.uris) { read(it, fromOtherApp = true) }
+                        is Request.OpenRecent -> home.reopen(
+                            request.uri,
+                            request.name,
+                            then = { read(it, fromOtherApp = false) },
+                            missing = {
+                                goHome()
+                                missing = it
+                            },
+                        )
+                        Request.PickFile -> {
+                            goHome()
+                            picker.launch(arrayOf(PDF))
+                        }
                     }
                 }
 
@@ -107,11 +129,9 @@ class MainActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        pdfFrom(intent)?.let { incoming = it }
+        setIntent(intent)
+        Requests.from(intent)?.let { incoming = it }
     }
-
-    private fun pdfFrom(intent: Intent?): Uri? =
-        intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data
 
     private companion object {
         const val PDF = "application/pdf"

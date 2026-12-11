@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press PageWright's icon: "Open a PDF" is always there. The last few files are added by the app. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_open"
+        android:shortcutId="open_pdf"
+        android:shortcutLongLabel="@string/open_file"
+        android:shortcutShortLabel="@string/shortcut_open_short">
+        <intent
+            android:action="app.plainwright.page.action.PICK_FILE"
+            android:targetClass="app.plainwright.page.MainActivity"
+            android:targetPackage="app.plainwright.page" />
+    </shortcut>
+</shortcuts>

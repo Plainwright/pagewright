@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
@@ -135,6 +136,11 @@ fun RecentFilesScreen(
     val now by rememberNow()
     val insets = safeInsets
     val barInsets = insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+    val saveCopy = rememberSaveCopy { name, saved ->
+        scope.launch {
+            snackbar.showSnackbar(if (saved) res.getString(R.string.copy_saved, name) else res.getString(R.string.copy_failed))
+        }
+    }
 
     fun closeSearch() {
         searching = false
@@ -268,6 +274,7 @@ fun RecentFilesScreen(
                                 thumbnails = vm.thumbnails,
                                 onClick = { onOpen(file) },
                                 onShare = { shareFile(context, Uri.parse(file.uri), file.name) },
+                                onSaveCopy = { saveCopy(Uri.parse(file.uri), file.name) },
                                 onStar = { vm.setStarred(file, !file.starred) },
                                 onInfo = { info = file },
                                 onRemove = { remove(file) },
@@ -356,6 +363,7 @@ private fun RecentFileRow(
     thumbnails: Thumbnails,
     onClick: () -> Unit,
     onShare: () -> Unit,
+    onSaveCopy: () -> Unit,
     onStar: () -> Unit,
     onInfo: () -> Unit,
     onRemove: () -> Unit,
@@ -443,6 +451,11 @@ private fun RecentFileRow(
                     text = { Text(stringResource(R.string.share)) },
                     leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
                     onClick = { pick(onShare) },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.save_copy)) },
+                    leadingIcon = { Icon(Icons.Outlined.SaveAlt, contentDescription = null) },
+                    onClick = { pick(onSaveCopy) },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(if (file.starred) R.string.unstar else R.string.star)) },

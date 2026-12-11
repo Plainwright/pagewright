@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import app.plainwright.page.PageWrightApp
 import app.plainwright.page.data.RecentFile
 import app.plainwright.page.model.Recents
+import app.plainwright.page.model.fallbackName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,18 +65,36 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun open(uri: Uri, keepAccess: Boolean, then: (Uri) -> Unit) {
         viewModelScope.launch {
-            val details = withContext(Dispatchers.IO) {
-                if (keepAccess) files.keepAccess(uri)
-                files.details(uri)
-            }
-            val key = uri.toString()
-            dao.upsert(Recents.opened(dao.get(key), key, details.name, details.size, System.currentTimeMillis()))
-            val overflow = Recents.overflow(dao.all())
-            if (overflow.isNotEmpty()) {
-                dao.delete(overflow.map { it.uri })
-                withContext(Dispatchers.IO) { overflow.forEach { files.releaseAccess(Uri.parse(it.uri)) } }
-            }
+            record(uri, keepAccess, System.currentTimeMillis())
             then(uri)
+        }
+    }
+
+    /**
+     * Several PDFs shared at once: all of them go into Recent files and the first one opens. The first is recorded
+     * last, a moment later than the rest, so it is at the top of the list.
+     */
+    fun openAll(uris: List<Uri>, then: (Uri) -> Unit) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            uris.withIndex().reversed().forEach { (i, uri) -> record(uri, keepAccess = true, now - i) }
+            then(uris.first())
+        }
+    }
+
+    /** Puts a file at the top of Recent files, and trims the list. */
+    private suspend fun record(uri: Uri, keepAccess: Boolean, now: Long) {
+        val details = withContext(Dispatchers.IO) {
+            if (keepAccess) files.keepAccess(uri)
+            files.details(uri)
+        }
+        val key = uri.toString()
+        dao.upsert(Recents.opened(dao.get(key), key, details.name, details.size, now))
+        val overflow = Recents.overflow(dao.all())
+        if (overflow.isNotEmpty()) {
+            dao.delete(overflow.map { it.uri })
+            withContext(Dispatchers.IO) { overflow.forEach { files.releaseAccess(Uri.parse(it.uri)) } }
         }
     }
 
@@ -84,6 +103,18 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val uri = Uri.parse(file.uri)
             if (withContext(Dispatchers.IO) { files.canRead(uri) }) open(uri, keepAccess = false, then) else missing(file)
+        }
+    }
+
+    /**
+     * Opens a file the widget or a launcher shortcut points at. It may have left Recent files since, so [name], from
+     * the widget or shortcut, stands in for the list's own row when telling the person it can't be opened.
+     */
+    fun reopen(uri: Uri, name: String?, then: (Uri) -> Unit, missing: (RecentFile) -> Unit) {
+        viewModelScope.launch {
+            val file = dao.get(uri.toString())
+                ?: RecentFile(uri.toString(), name ?: fallbackName(uri.lastPathSegment), size = null, pageCount = null, lastOpened = 0)
+            reopen(file, then, missing)
         }
     }
 

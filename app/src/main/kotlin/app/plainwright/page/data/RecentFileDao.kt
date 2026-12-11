@@ -13,6 +13,10 @@ interface RecentFileDao {
     @Query("SELECT * FROM recent_files")
     suspend fun all(): List<RecentFile>
 
+    /** For the home-screen widget, which asks from its own background thread and can't wait in a coroutine. */
+    @Query("SELECT * FROM recent_files")
+    fun snapshot(): List<RecentFile>
+
     @Query("SELECT * FROM recent_files WHERE uri = :uri")
     suspend fun get(uri: String): RecentFile?
 

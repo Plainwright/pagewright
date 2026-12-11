@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PageWright asks for no permissions, not even internet access. PDFs come through the system file picker
-     or "Open with", which give it access to that one file only. -->
+<!-- PageWright asks for no permissions, not even internet access. PDFs come through the system file picker,
+     "Open with" or Share, which give it access to those files only. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
@@ -28,6 +28,36 @@
                 <data android:scheme="content" />
                 <data android:mimeType="application/pdf" />
             </intent-filter>
+            <!-- Offered in Android's share menu for one PDF or several. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <!-- Long-press PageWright's icon: "Open a PDF" and the last few files. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- The "Recent PDFs" home-screen widget. An update only redraws it from Recent files. -->
+        <receiver
+            android:name=".widget.RecentFilesWidget"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_recent_files" />
+        </receiver>
+
+        <!-- Fills the widget's list. Only the phone's widget host may connect to it. -->
+        <service
+            android:name=".widget.RecentFilesWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
     </application>
 </manifest>

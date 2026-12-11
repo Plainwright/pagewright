@@ -101,4 +101,13 @@ class RecentsTest {
         assertEquals("Document.pdf", fallbackName(null))
         assertEquals("Document.pdf", fallbackName(""))
     }
+
+    @Test
+    fun aSavedCopyKeepsTheNameAndEndsInPdf() {
+        assertEquals("Lease.pdf", copyName("Lease.pdf"))
+        assertEquals("SCAN.PDF", copyName("SCAN.PDF"))
+        assertEquals("Invoice 42.pdf", copyName("Invoice 42"))
+        assertEquals("notes.pdf.pdf", copyName("notes.pdf.pdf"))
+        assertEquals("Document.pdf", copyName("   "))
+    }
 }

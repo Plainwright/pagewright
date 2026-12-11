@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_surface">#26231E</color>
+    <color name="widget_text">#F2EEE6</color>
+    <color name="widget_text_secondary">#B8B1A5</color>
+    <color name="shortcut_background">#26231E</color>
+</resources>

@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import app.plainwright.page.model.fallbackName
 
@@ -59,6 +60,31 @@ class PdfFiles(private val context: Context) {
             // Some apps refuse the question; fall back to what the address says.
         }
         return FileDetails(name?.takeIf { it.isNotBlank() } ?: fallbackName(uri.lastPathSegment), size)
+    }
+
+    /**
+     * Copies [from] into [to], a new file the person just made with Android's own Save screen. If the copy fails
+     * half-way, the unfinished file is removed again. True if the copy is complete.
+     */
+    fun copy(from: Uri, to: Uri): Boolean {
+        val done = try {
+            resolver.openInputStream(from)?.use { input ->
+                resolver.openOutputStream(to, "w")?.use { output ->
+                    input.copyTo(output)
+                    true
+                }
+            } ?: false
+        } catch (_: Exception) {
+            false
+        }
+        if (!done) {
+            try {
+                DocumentsContract.deleteDocument(resolver, to)
+            } catch (_: Exception) {
+                // Nothing more to do: Android's Save screen shows the file, and the person can delete it there.
+            }
+        }
+        return done
     }
 
     /** Android's share sheet, with read access to this one file for the app the person picks. */
