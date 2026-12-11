@@ -3,4 +3,10 @@
     <color name="page_red">#DC2626</color>
     <color name="paper">#F2EEE6</color>
     <color name="night">#1B1915</color>
+
+    <!-- The home-screen widget and launcher shortcuts follow the phone's light or dark mode. -->
+    <color name="widget_surface">#F2EEE6</color>
+    <color name="widget_text">#15130F</color>
+    <color name="widget_text_secondary">#5C574E</color>
+    <color name="shortcut_background">#F2EEE6</color>
 </resources>

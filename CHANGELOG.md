@@ -3,6 +3,31 @@
 Everything added, changed or removed in PageWright, newest first.
 Versions follow major.minor.patch. 1.0.0 will be the first public release, as part of Plainwright 1.0.
 
+## [0.0.5] - 2026-12-11
+
+Widgets and sharing.
+
+### Added
+- **Share to PageWright.** PageWright is offered in Android's share menu for PDFs. Share one and it opens; share
+  several and they all go into Recent files, with the first one open. The phone's Back returns to the app you
+  shared from.
+- **Save a copy**, in the reader's ⋯ and each file's ⋯: Android's Save screen lets you pick a folder and a name, and
+  PageWright copies the PDF there. Handy for files from email or chat, which those apps may take back later.
+- **Recent PDFs widget** for the home screen: your recent files, newest first, with "Page 3 of 12" or type and size,
+  and a star on starred files. Tap a file to open it where you left off, or the round + to open another PDF. It
+  follows light and dark mode, can be resized, and updates itself when Recent files changes.
+- **Long-press shortcuts** on PageWright's icon: Open a PDF, and the last three files you opened.
+
+### Changed
+- docs/FEEL.md reworked after a second, closer pass over the Acrobat screenshots: screen by screen, with new
+  sections on sharing and on the home screen, and more of what PageWright leaves out.
+- Only content:// files are accepted from other apps, so nothing can hand PageWright one of its own private files to
+  share on.
+
+### Permissions
+- None. The widget and shortcuts use plain Android views and need no extra library, so no permissions come with
+  them.
+
 ## [0.0.4] - 2026-12-11
 
 Fixes from using 0.0.3 every day. No new features.

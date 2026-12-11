@@ -37,3 +37,9 @@ object Recents {
 /** A name for a file whose app didn't give one: the end of its address, or a plain default. */
 fun fallbackName(lastPathSegment: String?): String =
     lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')?.takeIf { it.isNotBlank() } ?: "Document.pdf"
+
+/** The name offered when saving a copy: the file's own name, with ".pdf" at the end if it hasn't got one. */
+fun copyName(name: String): String {
+    val trimmed = name.trim().ifEmpty { "Document" }
+    return if (trimmed.endsWith(".pdf", ignoreCase = true)) trimmed else "$trimmed.pdf"
+}

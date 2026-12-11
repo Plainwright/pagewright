@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Numbers
+import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
@@ -36,6 +37,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -67,10 +72,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.plainwright.page.R
 import app.plainwright.page.model.pageIndexFromInput
 import app.plainwright.page.reader.ReaderFragment
+import kotlinx.coroutines.launch
 
 /**
  * One PDF: the top bar (back, file name, search, ⋯) over Google's PDF viewer.
- * ⋯ has Go to page, Share, Add to starred and File info.
+ * ⋯ has Go to page, Share, Save a copy, Add to starred and File info.
  *
  * [onBack] is the ← in the top bar, which goes to Recent files. The phone's Back does the same, unless
  * [onBackToSender] is given: a file another app handed over ("Open with") goes back to that app.
@@ -85,6 +91,14 @@ fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit, onBackToSend
     var menuOpen by remember { mutableStateOf(false) }
     var showInfo by rememberSaveable { mutableStateOf(false) }
     var showGoTo by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val res = LocalResources.current
+    val saveCopy = rememberSaveCopy { name, saved ->
+        scope.launch {
+            snackbar.showSnackbar(if (saved) res.getString(R.string.copy_saved, name) else res.getString(R.string.copy_failed))
+        }
+    }
 
     fun leave() {
         vm.close()
@@ -104,6 +118,7 @@ fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit, onBackToSend
     val insets = safeInsets
     Scaffold(
         contentWindowInsets = insets,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             AnimatedVisibility(
                 visible = !state.immersive || state.error != null,
@@ -152,6 +167,12 @@ fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit, onBackToSend
                                     leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
                                     enabled = state.error == null,
                                     onClick = { pick { shareFile(context, uri, state.name) } },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.save_copy)) },
+                                    leadingIcon = { Icon(Icons.Outlined.SaveAlt, contentDescription = null) },
+                                    enabled = state.error == null,
+                                    onClick = { pick { saveCopy(uri, state.name) } },
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(if (state.starred) R.string.unstar else R.string.star)) },
