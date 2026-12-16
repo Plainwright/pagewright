@@ -4,13 +4,10 @@ PageWright replaces Adobe Acrobat Reader (and Xodo) for people who mostly open a
 and send it on. People who switch should feel at home on day one: the buttons sit where their thumbs expect them
 and every action works the way they already know.
 
-This page is written **clean-room**. In December 2026 we looked at fifteen screenshots of Acrobat Reader on an
-Android phone (dark mode). We went through them twice: once whole, and again zoomed in on the details (tabs, rows,
-tiles, the + button). Here we describe what they show: behaviour, layout and where the buttons are. A few points
-that the screenshots don't cover, such as the reader itself and the share menu, come from using these apps as a
-normal user. No code, artwork, icons or text was copied from them, and nothing here may be. Acrobat's own wording is
-described, not quoted. PageWright writes its own code, uses its own icon and colours, and words things in its own
-voice. The screenshots themselves are not kept in this repository.
+This page is written **clean-room**. It describes how Acrobat Reader behaves on Android, where its buttons sit and
+how its screens are laid out, as anyone who uses it sees it. No code, artwork, icons or text was copied from these
+apps, and nothing here may be. Acrobat's own wording is described, not quoted. PageWright writes its own code, uses
+its own icon and colours, and words things in its own voice.
 
 ## What Acrobat's screens look like
 
@@ -95,7 +92,7 @@ voice. The screenshots themselves are not kept in this repository.
 
 ## Sharing
 
-Acrobat's sharing, as the screenshots show it, runs through the company's cloud: a workspace you add files to and
+Acrobat's sharing runs through the company's cloud: a workspace you add files to and
 share, a "shared with me" source in Files, and a paid tool that shrinks files so they are easier to share. People
 coming from Acrobat mostly use the plain parts: send a PDF to someone, and get a PDF from someone.
 
@@ -110,7 +107,7 @@ PageWright does both with Android's own share menu and no cloud:
 
 ## On the home screen: widget and shortcuts
 
-The screenshots show no Acrobat widget. What they do show is that Home puts **one-tap actions** first: the row of
+Acrobat's Home puts **one-tap actions** first: the row of
 tool tiles and the Create grid. PageWright brings the same idea to the phone's home screen, its own way:
 
 - **Recent PDFs widget:** PageWright's name, a round red + that opens Android's file picker (like the + button in
@@ -145,7 +142,7 @@ tool tiles and the Create grid. PageWright brings the same idea to the phone's h
 
 ## What people put up with (leave it out)
 
-The screenshots show all of these. PageWright removes them on purpose:
+Acrobat has all of these. PageWright removes them on purpose:
 
 - A full-screen **plan picker** on first launch, with a free-versus-paid table, prices, a saving banner and a
   free-trial button.
