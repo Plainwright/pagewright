@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
@@ -108,19 +109,26 @@ fun SignaturePadDialog(onSave: (Ink) -> Unit, onDismiss: () -> Unit) {
                         .widthIn(max = 640.dp)
                         .fillMaxWidth()
                         .aspectRatio(2.2f)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(Color.White, RoundedCornerShape(12.dp))
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
-                        .pointerInput(Unit) {
+                        .pointerInput(penPx) {
+                            // A finger that slides off the pad keeps drawing along its edge, never past it.
+                            val edge = penPx / 2
+                            fun inside(p: Offset) = Offset(
+                                p.x.coerceIn(edge, (size.width - edge).coerceAtLeast(edge)),
+                                p.y.coerceIn(edge, (size.height - edge).coerceAtLeast(edge)),
+                            )
                             awaitEachGesture {
                                 val down = awaitFirstDown()
                                 down.consume()
                                 current.clear()
-                                current += down.position
+                                current += inside(down.position)
                                 while (true) {
                                     val event = awaitPointerEvent()
                                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                    change.historical.forEach { current += it.position }
-                                    current += change.position
+                                    change.historical.forEach { current += inside(it.position) }
+                                    current += inside(change.position)
                                     change.consume()
                                     if (!change.pressed) break
                                 }

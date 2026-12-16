@@ -38,9 +38,10 @@ Fill & sign.
 - Files picked with + keep PageWright's right to change them, where the app holding them allows it, so Fill & sign
   can save into them. Files opened before 0.0.6 get it the next time they are picked with +.
 - New library: [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) 2.0.27.0 (Apache License 2.0) writes
-  the PDF, because Android's own PDF code can only draw pages. It adds about APK_RELEASE to the release APK
-  (APK_DEBUG to the debug one), mostly its font tables. BouncyCastle, which it brings along for PDFs locked with
-  certificates, is left out.
+  the PDF, because Android's own PDF code can only draw pages. It adds about 2.4 MB to the release APK (6.5 MB instead
+  of 4.1 MB): 1.6 MB of font tables and character maps, and 0.7 MB of code. The debug APK grows by 5.0 MB.
+  BouncyCastle, which it brings along for PDFs locked with certificates, is left out.
+- The automatic build on GitHub Actions now runs lint too.
 
 ### Not yet
 - PDFs locked with a password or protected against changes, and forms made for other apps only (dynamic XFA forms)

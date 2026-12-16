@@ -93,7 +93,6 @@
     <string name="no_fields">This PDF has no fields to fill in. Use Text, Tick and Signature below to write on it.</string>
     <string name="fields_unsupported">This form was made for other apps, so its fields can\'t be filled in here. You can still add text, ticks and your signature.</string>
     <string name="type_your_own">Or type your own</string>
-    <string name="fill_opening">Opening %1$s</string>
     <string name="fill_locked">This PDF is protected with a password or against changes, so PageWright can\'t fill it in or sign it yet.</string>
     <string name="fill_unreachable">PageWright can no longer read this file. It may have been moved or deleted.</string>
     <string name="fill_unreadable">This PDF is damaged or built in a way PageWright can\'t change yet.</string>
@@ -109,13 +108,12 @@
     <string name="save_copy_title">Save a filled-in copy</string>
     <string name="save_copy_body">The app %1$s came from only lets PageWright read it, so your changes go into a copy. Pick a folder and a name for it next.</string>
     <string name="signed_warning">This PDF has a digital signature. Once it is changed, PDF apps will show that signature as no longer valid.</string>
-    <string name="saving">Saving…</string>
     <string name="saved_into">Saved into %1$s</string>
     <string name="saved_copy">Saved %1$s</string>
     <string name="cant_save_title">Can\'t save yet</string>
     <string name="problem_field_letters">%1$s has letters PageWright can\'t write into this form yet.</string>
     <string name="problem_field_broken">%1$s couldn\'t be filled in. The form may be damaged.</string>
-    <string name="problem_text_letters">Text on page %1$d has letters PageWright can\'t write yet.</string>
+    <string name="problem_text_letters">Page %1$d: some of the text typed there has letters PageWright can\'t write yet.</string>
     <string name="problems_after">Change them and save again.</string>
     <string name="build_failed">PageWright couldn\'t make the filled-in PDF. The file may be damaged. What you filled in is still here.</string>
     <string name="changed_meanwhile_title">The file changed</string>

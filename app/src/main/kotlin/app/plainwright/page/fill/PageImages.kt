@@ -6,6 +6,7 @@ import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import android.util.LruCache
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,7 +53,7 @@ class PageImages(file: File, private val pages: List<PageGeometry>) : Closeable 
             renderer.openPage(index).use { page ->
                 val scale = widthPx / geometry.width
                 val heightPx = (geometry.height * scale).roundToInt().coerceIn(1, widthPx * 4)
-                val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+                val bitmap = createBitmap(widthPx, heightPx)
                 bitmap.eraseColor(Color.WHITE)
                 // Android sizes the page in whole points; stretch it to the exact size the boxes on it are placed by.
                 val matrix = Matrix().apply { setScale(widthPx / page.width.toFloat(), heightPx / page.height.toFloat()) }
