@@ -3,6 +3,55 @@
 Everything added, changed or removed in PageWright, newest first.
 Versions follow major.minor.patch. 1.0.0 will be the first public release, as part of Plainwright 1.0.
 
+## [0.0.6] - 2026-12-16
+
+Fill & sign.
+
+### Added
+- **Fill & sign**, from the round red pen at the bottom right of the reader, or ⋯ › Fill & sign. The pages show with
+  a bar of tools at the bottom: Text, Tick and Signature.
+- **Forms with fields.** Fields show in pale blue. Tap a text field to type into it: a box above the keyboard shows the
+  field's name, with arrows to the previous and next field. Tick boxes tick, round buttons pick, and lists and
+  drop-downs show their choices (drop-downs that allow it also take your own words). What you type gets its own look
+  in the PDF, so other PDF apps show it too.
+- **Forms without fields.** Text puts typed text anywhere on a page, and Tick puts a tick. Tap something you placed to
+  pick it: drag it to move it, make it smaller or bigger, edit it or delete it.
+- **Your signature.** Draw it once with your finger on a full-screen pad. After that, Signature offers it every time:
+  tap the page to place it, or tap a form's signature field to put it straight in. Drag its corner to resize it. The
+  signature sheet also has Draw a new one and Delete.
+- **Save.** Into the file itself, when the app it came from lets PageWright change it, or as a filled-in copy
+  ("Lease (filled).pdf", or "(signed)" when you only signed) anywhere Android's Save screen offers. The copy opens in
+  the reader and joins Recent files. Leaving with changes not saved asks first.
+
+### Safety
+- A failed save never damages the original. PageWright works on its own copy of the file, makes the filled-in PDF and
+  reads it back before touching the file, then writes it and compares the file byte for byte. If that comparison
+  fails, the original goes back in and is compared again. If even that fails, PageWright keeps a copy of the original
+  and offers to save it somewhere else.
+- If another app changed the file while you were filling it in, PageWright doesn't save over it and offers a copy.
+- Letters the form's own font can't show, such as Greek or Cyrillic, are written with a font that comes with
+  PageWright. Letters no font in PageWright has, such as Chinese, Japanese or Arabic, are named before saving, and
+  nothing is saved until they are changed.
+- A PDF with a digital signature gets a warning before saving: changing it shows that signature as no longer valid.
+
+### Changed
+- Files picked with + keep PageWright's right to change them, where the app holding them allows it, so Fill & sign
+  can save into them. Files opened before 0.0.6 get it the next time they are picked with +.
+- New library: [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) 2.0.27.0 (Apache License 2.0) writes
+  the PDF, because Android's own PDF code can only draw pages. It adds about APK_RELEASE to the release APK
+  (APK_DEBUG to the debug one), mostly its font tables. BouncyCastle, which it brings along for PDFs locked with
+  certificates, is left out.
+
+### Not yet
+- PDFs locked with a password or protected against changes, and forms made for other apps only (dynamic XFA forms)
+  can't be filled in yet. Text and signatures can still go on the second kind.
+- A drawn signature is your signature on the page, not a digital (certificate) signature.
+- Zoom inside Fill & sign.
+
+### Permissions
+- None. The signature is kept in PageWright's private folder on the phone, is never part of a cloud backup, and Delete
+  removes it. PageWright still has no internet access.
+
 ## [0.0.5] - 2026-12-11
 
 Widgets and sharing.

@@ -16,8 +16,8 @@ android {
         minSdk = 30 // Android 11
         targetSdk = 36 // Android 16
         // Raise versionCode by 1 for every release; versionName follows CHANGELOG.md.
-        versionCode = 5
-        versionName = "0.0.5"
+        versionCode = 6
+        versionName = "0.0.6"
     }
 
     androidResources {
@@ -40,6 +40,15 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    testOptions {
+        unitTests {
+            // The Fill & sign tests run the real PDF library, which reads its font files from the app's assets
+            // and writes to Android's log.
+            isIncludeAndroidResources = true
+            isReturnDefaultValues = true
+        }
     }
 }
 
@@ -69,6 +78,12 @@ dependencies {
     implementation(libs.androidx.pdf.viewer.fragment)
     implementation(libs.androidx.fragment.compose)
     implementation(libs.androidx.fragment.ktx)
+    // Fill & sign: Android's own PDF code can only draw pages, so forms, text and signatures are written with
+    // PdfBox-Android. BouncyCastle is left out: it is only for PDFs locked with certificates, which Fill & sign
+    // doesn't change.
+    implementation(libs.pdfbox.android) {
+        exclude(group = "org.bouncycastle")
+    }
     // The PDF viewer's own views are Material Components, so the window theme comes from here.
     implementation(libs.material)
     implementation(libs.androidx.activity.compose)
@@ -78,4 +93,5 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.mockito.core)
 }

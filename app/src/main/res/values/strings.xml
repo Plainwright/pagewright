@@ -63,6 +63,81 @@
     <string name="copy_saved">Saved a copy of %1$s</string>
     <string name="copy_failed">Couldn\'t save the copy. Try another folder.</string>
 
+    <!-- Fill & sign -->
+    <string name="fill_sign">Fill &amp; sign</string>
+    <string name="close">Close</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="clear">Clear</string>
+    <string name="tool_text">Text</string>
+    <string name="tool_tick">Tick</string>
+    <string name="tool_signature">Signature</string>
+    <string name="hint_text">Tap where the text should go</string>
+    <string name="hint_tick">Tap where the tick should go</string>
+    <string name="hint_signature">Tap where your signature should go</string>
+    <string name="hint_move">Drag it to move it</string>
+    <string name="hint_move_resize">Drag it to move it, or drag the corner to resize it</string>
+    <string name="edit_text">Edit</string>
+    <string name="smaller">Smaller</string>
+    <string name="bigger">Bigger</string>
+    <string name="previous_field">Previous field</string>
+    <string name="next_field">Next field</string>
+    <string name="placed_text">Text on page %1$d</string>
+    <string name="sign_here">Sign here</string>
+    <string name="ticked">Ticked</string>
+    <string name="not_ticked">Not ticked</string>
+    <string name="field_text">%1$s: %2$s</string>
+    <string name="field_text_empty">%1$s: empty</string>
+    <string name="field_choice_empty">%1$s: nothing chosen</string>
+    <string name="field_signature">%1$s: sign here</string>
+    <string name="no_fields">This PDF has no fields to fill in. Use Text, Tick and Signature below to write on it.</string>
+    <string name="fields_unsupported">This form was made for other apps, so its fields can\'t be filled in here. You can still add text, ticks and your signature.</string>
+    <string name="type_your_own">Or type your own</string>
+    <string name="fill_opening">Opening %1$s</string>
+    <string name="fill_locked">This PDF is protected with a password or against changes, so PageWright can\'t fill it in or sign it yet.</string>
+    <string name="fill_unreachable">PageWright can no longer read this file. It may have been moved or deleted.</string>
+    <string name="fill_unreadable">This PDF is damaged or built in a way PageWright can\'t change yet.</string>
+    <string name="back_to_file">Back to the file</string>
+
+    <!-- Fill & sign: leaving and saving -->
+    <string name="leave_title">Leave without saving?</string>
+    <string name="leave_body">What you filled in and added to this PDF will be lost.</string>
+    <string name="leave">Leave</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="save_title">Save your changes</string>
+    <string name="save_body">Save them into %1$s, or keep it as it is and save a filled-in copy.</string>
+    <string name="save_copy_title">Save a filled-in copy</string>
+    <string name="save_copy_body">The app %1$s came from only lets PageWright read it, so your changes go into a copy. Pick a folder and a name for it next.</string>
+    <string name="signed_warning">This PDF has a digital signature. Once it is changed, PDF apps will show that signature as no longer valid.</string>
+    <string name="saving">Saving…</string>
+    <string name="saved_into">Saved into %1$s</string>
+    <string name="saved_copy">Saved %1$s</string>
+    <string name="cant_save_title">Can\'t save yet</string>
+    <string name="problem_field_letters">%1$s has letters PageWright can\'t write into this form yet.</string>
+    <string name="problem_field_broken">%1$s couldn\'t be filled in. The form may be damaged.</string>
+    <string name="problem_text_letters">Text on page %1$d has letters PageWright can\'t write yet.</string>
+    <string name="problems_after">Change them and save again.</string>
+    <string name="build_failed">PageWright couldn\'t make the filled-in PDF. The file may be damaged. What you filled in is still here.</string>
+    <string name="changed_meanwhile_title">The file changed</string>
+    <string name="changed_meanwhile_body">Another app changed %1$s after you opened it here, so PageWright didn\'t save over it. Save your changes as a copy instead.</string>
+    <string name="not_saved_title">Couldn\'t save</string>
+    <string name="not_saved_body">PageWright couldn\'t save into %1$s. The file is as it was. Save your changes as a copy instead.</string>
+    <string name="not_restored_body">Saving into %1$s stopped half-way, and PageWright couldn\'t put it back as it was. A copy of the original is kept safe in PageWright: save it somewhere now.</string>
+    <string name="save_original">Save the original</string>
+    <string name="not_now">Not now</string>
+    <string name="ok">OK</string>
+
+    <!-- Fill & sign: the saved signature -->
+    <string name="signature_title">Your signature</string>
+    <string name="signature_private">Kept on this phone only. PageWright never sends it anywhere, and it isn\'t part of cloud backups.</string>
+    <string name="add_to_page">Add to page</string>
+    <string name="draw_new">Draw a new one</string>
+    <string name="draw_signature">Draw your signature</string>
+    <string name="draw_hint">Sign above the line with your finger</string>
+    <string name="delete_signature_title">Delete your signature?</string>
+    <string name="delete_signature_body">It is removed from this phone. Signatures already saved into PDFs stay in them.</string>
+    <string name="signature_deleted">Signature deleted</string>
+
     <!-- Home screen: the widget and the long-press shortcuts -->
     <string name="widget_name">Recent PDFs</string>
     <string name="widget_description">Your recent PDFs on the home screen, and + to open another.</string>
