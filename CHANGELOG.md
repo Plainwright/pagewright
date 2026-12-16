@@ -19,7 +19,7 @@ Widgets and sharing.
 - **Long-press shortcuts** on PageWright's icon: Open a PDF, and the last three files you opened.
 
 ### Changed
-- docs/FEEL.md reworked after a second, closer pass over the Acrobat screenshots: screen by screen, with new
+- docs/FEEL.md reworked after a second, closer look at Acrobat: screen by screen, with new
   sections on sharing and on the home screen, and more of what PageWright leaves out.
 - Only content:// files are accepted from other apps, so nothing can hand PageWright one of its own private files to
   share on.
@@ -76,7 +76,7 @@ Fixes from using 0.0.3 every day. No new features.
 ### Changed
 - Each file's line now reads type · when · size, for example "PDF · Just now · 576.3 KB". Sizes always have one
   decimal, and files opened in the last hour say "Just now" or "12 min ago".
-- docs/FEEL.md rewritten from fifteen screenshots of Adobe Acrobat Reader on Android: what PageWright keeps, what it
+- docs/FEEL.md rewritten from a close look at Adobe Acrobat Reader on Android: what PageWright keeps, what it
   leaves out (paywall, surveys, sign-in, cloud upsell, paid tools, AI, ads), and the layout planned for Fill & sign and
   Add comment.
 - The recent files database moves to version 2 (adds stars); existing lists are kept.
