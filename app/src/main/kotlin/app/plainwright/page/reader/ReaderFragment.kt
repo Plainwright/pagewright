@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 /**
  * Google's Jetpack PDF viewer, which brings scrolling, zoom, text selection, search and the password prompt.
  * PageWright adds two things: it reports the page being read, and it reopens a file on its last page.
- * Marking up is left out until PageWright has its own tools for it.
+ * The library's own edit button is hidden: PageWright's Fill & sign button sits in its place.
  */
 class ReaderFragment : PdfViewerFragment() {
     private val reader: ReaderViewModel by activityViewModels()
@@ -118,8 +118,8 @@ class ReaderFragment : PdfViewerFragment() {
     }
 
     /**
-     * No edit button: marking up and signing come in a later version. The library marks this for its own use, but
-     * it is the only way to hide that button in this version of it.
+     * No library edit button: it would hand the file to another app. PageWright's own Fill & sign button is shown
+     * instead. The library marks this for its own use, but it is the only way to hide that button in this version of it.
      */
     @SuppressLint("RestrictedApi")
     override fun checkAnnotationIntentResolvability(uri: Uri): Boolean = false

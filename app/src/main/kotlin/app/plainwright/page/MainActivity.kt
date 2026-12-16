@@ -20,7 +20,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.plainwright.common.about.AboutPlainwrightScreen
 import app.plainwright.common.theme.PlainwrightTheme
 import app.plainwright.page.data.RecentFile
+import app.plainwright.page.fill.FillViewModel
+import app.plainwright.page.ui.FillScreen
 import app.plainwright.page.ui.HomeViewModel
+import app.plainwright.page.ui.ReaderNotice
 import app.plainwright.page.ui.ReaderScreen
 import app.plainwright.page.ui.ReaderViewModel
 import app.plainwright.page.ui.RecentFilesScreen
@@ -29,13 +32,19 @@ import app.plainwright.page.widget.HomeScreenLinks
 /** PageWright's colour: red, with white text on top of it. */
 val PageRed = Color(0xFFDC2626)
 
-/** Where the app is: Recent files, About, or one PDF ("reader/<encoded content address>"). */
+/**
+ * Where the app is: Recent files, About, one PDF ("reader/<encoded content address>") or Fill & sign for one PDF
+ * ("fill/<encoded content address>").
+ */
 private object Routes {
     const val HOME = "home"
     const val ABOUT = "about"
     private const val READER = "reader/"
+    private const val FILL = "fill/"
     fun reader(uri: Uri) = READER + Uri.encode(uri.toString())
     fun readerUri(route: String): Uri? = if (route.startsWith(READER)) Uri.parse(Uri.decode(route.removePrefix(READER))) else null
+    fun fill(uri: Uri) = FILL + Uri.encode(uri.toString())
+    fun fillUri(route: String): Uri? = if (route.startsWith(FILL)) Uri.parse(Uri.decode(route.removePrefix(FILL))) else null
 }
 
 /** A FragmentActivity, because the PDF viewer is a Fragment hosted inside Compose. */
@@ -52,7 +61,9 @@ class MainActivity : FragmentActivity() {
             PlainwrightTheme(accent = PageRed, onAccent = Color.White) {
                 val home: HomeViewModel = viewModel()
                 val reader: ReaderViewModel = viewModel()
+                val fill: FillViewModel = viewModel()
                 var route by rememberSaveable { mutableStateOf(Routes.HOME) }
+                var notice by rememberSaveable { mutableStateOf<ReaderNotice?>(null) }
                 // True while the reader shows a file another app handed over: the phone's Back returns to that app.
                 var handedOver by rememberSaveable { mutableStateOf(false) }
                 var missing by remember { mutableStateOf<RecentFile?>(null) }
@@ -95,6 +106,7 @@ class MainActivity : FragmentActivity() {
                 }
 
                 val readerUri = Routes.readerUri(route)
+                val fillUri = Routes.fillUri(route)
                 when {
                     readerUri != null -> ReaderScreen(
                         uri = readerUri,
@@ -103,7 +115,27 @@ class MainActivity : FragmentActivity() {
                             handedOver = false
                             route = Routes.HOME
                         },
+                        onFillSign = { route = Routes.fill(readerUri) },
                         onBackToSender = if (handedOver) ({ finish() }) else null,
+                        notice = notice,
+                        onNoticeShown = { notice = null },
+                    )
+                    // Fill & sign returns to reading: the same file, or the filled-in copy just saved.
+                    fillUri != null -> FillScreen(
+                        uri = fillUri,
+                        vm = fill,
+                        onClose = { route = Routes.reader(fillUri) },
+                        onSavedInto = { saved ->
+                            // The reader reads the file afresh, and Recent files picks up its new size.
+                            reader.close()
+                            notice = ReaderNotice.SAVED_INTO
+                            home.open(saved, keepAccess = false) { route = Routes.reader(it) }
+                        },
+                        onSavedCopy = { copy ->
+                            reader.close()
+                            notice = ReaderNotice.SAVED_COPY
+                            home.open(copy, keepAccess = true) { route = Routes.reader(it) }
+                        },
                     )
                     route == Routes.ABOUT -> {
                         BackHandler { route = Routes.HOME }

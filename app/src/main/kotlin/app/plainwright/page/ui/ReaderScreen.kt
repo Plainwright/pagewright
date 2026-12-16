@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Numbers
 import androidx.compose.material.icons.outlined.SaveAlt
@@ -32,6 +33,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -74,16 +76,28 @@ import app.plainwright.page.model.pageIndexFromInput
 import app.plainwright.page.reader.ReaderFragment
 import kotlinx.coroutines.launch
 
+/** What the reader says once, when it comes back from Fill & sign. */
+enum class ReaderNotice { SAVED_INTO, SAVED_COPY }
+
 /**
- * One PDF: the top bar (back, file name, search, ⋯) over Google's PDF viewer.
- * ⋯ has Go to page, Share, Save a copy, Add to starred and File info.
+ * One PDF: the top bar (back, file name, search, ⋯) over Google's PDF viewer, and the round Fill & sign button at the
+ * bottom right. ⋯ has Fill & sign, Go to page, Share, Save a copy, Add to starred and File info.
  *
  * [onBack] is the ← in the top bar, which goes to Recent files. The phone's Back does the same, unless
  * [onBackToSender] is given: a file another app handed over ("Open with") goes back to that app.
+ * [notice] is shown once the file's name is known, then [onNoticeShown] is called.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit, onBackToSender: (() -> Unit)? = null) {
+fun ReaderScreen(
+    uri: Uri,
+    vm: ReaderViewModel,
+    onBack: () -> Unit,
+    onFillSign: () -> Unit,
+    onBackToSender: (() -> Unit)? = null,
+    notice: ReaderNotice? = null,
+    onNoticeShown: () -> Unit = {},
+) {
     LaunchedEffect(uri) { vm.open(uri) }
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -105,6 +119,17 @@ fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit, onBackToSend
         onBack()
     }
 
+    LaunchedEffect(notice, state.name) {
+        if (notice == null || state.name.isEmpty()) return@LaunchedEffect
+        onNoticeShown()
+        snackbar.showSnackbar(
+            when (notice) {
+                ReaderNotice.SAVED_INTO -> res.getString(R.string.saved_into, state.name)
+                ReaderNotice.SAVED_COPY -> res.getString(R.string.saved_copy, state.name)
+            },
+        )
+    }
+
     BackHandler {
         val f = fragment
         when {
@@ -119,6 +144,18 @@ fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit, onBackToSend
     Scaffold(
         contentWindowInsets = insets,
         snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            // Where PDF apps put their pen: fill in a form, or sign.
+            AnimatedVisibility(visible = !state.immersive && state.error == null && state.pageCount != null) {
+                FloatingActionButton(
+                    onClick = onFillSign,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Icon(Icons.Outlined.Draw, contentDescription = stringResource(R.string.fill_sign))
+                }
+            }
+        },
         topBar = {
             AnimatedVisibility(
                 visible = !state.immersive || state.error != null,
@@ -156,6 +193,12 @@ fun ReaderScreen(uri: Uri, vm: ReaderViewModel, onBack: () -> Unit, onBackToSend
                                     menuOpen = false
                                     action()
                                 }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.fill_sign)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Draw, contentDescription = null) },
+                                    enabled = state.error == null,
+                                    onClick = { pick(onFillSign) },
+                                )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.go_to_page)) },
                                     leadingIcon = { Icon(Icons.Outlined.Numbers, contentDescription = null) },

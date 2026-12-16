@@ -89,6 +89,13 @@ its own icon and colours, and words things in its own voice.
 | Search steps through every match with up and down arrows | Acrobat, Xodo | Same, with a count of matches. | 0.0.2 |
 | The bars step out of the way while you read | Acrobat, Xodo | The top bar hides when the reader goes full screen and comes back with its controls. | 0.0.2 |
 | Password-protected files ask for the password first | Acrobat, Xodo | Asks for the password where the phone's PDF system supports it. Otherwise it says clearly why the file can't be opened. | 0.0.2 |
+| A pen button at the bottom right of an open PDF starts filling in and signing | Acrobat | A round red pen at the bottom right opens Fill & sign. It steps away with the top bar while you read full screen. ⋯ › Fill & sign does the same. | 0.0.6 |
+| A form's fields are tinted, so you can see what to fill in | Acrobat, Xodo | Fields show in pale blue. Tap one to fill it in. | 0.0.6 |
+| Typing into a form goes field by field, with arrows to the previous and next field | Acrobat | A box above the keyboard shows the field's name, with up and down arrows and Done. The page scrolls so the field stays in view. | 0.0.6 |
+| Tick boxes, round buttons and drop-downs work with a tap | Acrobat, Xodo | Same. Lists and drop-downs open their choices, and Clear empties them. | 0.0.6 |
+| Fill & sign tools sit in a bar at the bottom: text, marks and signature | Acrobat | Text, Tick and Signature, each an icon over its name. Pick one, then tap the page where it should go. | 0.0.6 |
+| Draw your signature once and reuse it | Acrobat, Xodo | Drawn on a full-screen pad, kept on the phone, and offered every time. The signature sheet has Add to page, Draw a new one and Delete. | 0.0.6 |
+| Save the filled-in form into the file, or as a copy | Acrobat, Xodo | Save goes into the file when the app it came from allows changes; otherwise, or if you prefer, Save a copy. | 0.0.6 |
 
 ## Sharing
 
@@ -104,6 +111,34 @@ PageWright does both with Android's own share menu and no cloud:
   land in Recent files and the first one opens. (0.0.5)
 - **Keeping:** a PDF from email or chat may only be readable while that app lets PageWright see it. ⋯ › Save a copy
   puts your own copy in Downloads, Documents or any folder Android's Save screen offers. (0.0.5)
+
+## Fill & sign
+
+Acrobat lists Fill & sign as the first card in Tools, and it opens from the pen while reading too. It tints a form's
+fields, lets you type into them one after another, and puts typed text, marks and a saved signature anywhere on a
+page. People switching mostly need exactly that: fill in a form someone sent, sign it, and send it back.
+
+PageWright's Fill & sign, from the round red pen in the reader or ⋯ › Fill & sign (0.0.6):
+
+- **Top bar:** ✕ on the left (it asks before dropping changes), "Fill & sign" with the file's name under it, and Save
+  on the right.
+- **Pages** scroll top to bottom, as wide as the screen. A form's fields show in pale blue, with what is in them.
+- **Bottom bar:** Text, Tick and Signature, each an icon over its name. A picked tool is tinted, and a line above the
+  bar says where to tap ("Tap where the text should go") with Cancel.
+- **Typing into a field:** a box above the keyboard with the field's name, up and down arrows to the previous and next
+  text field, and Done. Fields with a length limit count the letters.
+- **Something placed:** tap it to pick it. It gets a red frame and can be dragged; the bottom bar becomes Edit (text
+  only), Smaller, Bigger, Delete and Done. A signature also has a round handle on its corner to resize it.
+- **Signature:** the first time, a full-screen pad with a line to sign above, Clear and Save. After that, a sheet shows
+  the saved signature with Add to page, Draw a new one and Delete. Tapping a form's signature field puts the signature
+  straight into it.
+- **Save:** when the file can be changed where it is, a choice between Save (into the file) and Save a copy; otherwise
+  Save a copy, with a line saying why. The copy is named "(filled)" or "(signed)", opens in the reader and joins
+  Recent files.
+
+Left out on purpose: sending a form for other people to sign through a company's service, and keeping signatures in
+an online account. PageWright's signature stays on the phone. Left out for now: crosses, dots and lines, initials,
+dates, and zooming in while filling in.
 
 ## On the home screen: widget and shortcuts
 
@@ -130,7 +165,8 @@ tool tiles and the Create grid. PageWright brings the same idea to the phone's h
 - **Tools.** When PageWright gets tools, they will be a grid of cards like Acrobat's: icon on a tinted square, bold
   name, one line on what it does, grouped by tabs (Read, Create, Edit, Convert). The first ones planned match
   Acrobat's first two cards:
-  - **Fill & sign:** fill in a form and add a signature you draw once.
+  - **Fill & sign:** fill in a form and add a signature you draw once. Already in the reader since 0.0.6; the card
+    will open the file picker first.
   - **Add comment:** highlight text, draw, and add sticky notes or text comments.
 
   Every tool will be free, so no crown badges. Compress, to make a file small enough to send, is a good later fit
@@ -172,5 +208,7 @@ Acrobat has all of these. PageWright removes them on purpose:
   pictures, and clearer TalkBack labels.
 - **0.0.5:** widgets and sharing: the Recent PDFs widget, long-press shortcuts, PageWright in Android's share menu,
   and Save a copy.
-- **Later:** bottom bar with Files and Tools, Fill & sign, Add comment (highlight, draw, notes), night mode, merge,
-  split, reorder, rotate and delete pages, compress, photos to PDF, print.
+- **0.0.6:** Fill & sign: fill in form fields, type text and put ticks anywhere on a page, sign with a signature drawn
+  once and kept on the phone, and save into the file or as a copy without ever damaging the original.
+- **Later:** bottom bar with Files and Tools, Add comment (highlight, draw, notes), night mode, merge, split, reorder,
+  rotate and delete pages, compress, photos to PDF, print.
