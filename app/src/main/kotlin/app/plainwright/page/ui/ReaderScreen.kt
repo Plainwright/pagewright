@@ -22,8 +22,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Draw
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Numbers
+import androidx.compose.material.icons.outlined.PostAdd
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
@@ -81,7 +83,8 @@ enum class ReaderNotice { SAVED_INTO, SAVED_COPY }
 
 /**
  * One PDF: the top bar (back, file name, search, ⋯) over Google's PDF viewer, and the round Fill & sign button at the
- * bottom right. ⋯ has Fill & sign, Go to page, Share, Save a copy, Add to starred and File info.
+ * bottom right. ⋯ has Fill & sign, Organise pages, Merge with another PDF, Go to page, Share, Save a copy, Add to starred
+ * and File info.
  *
  * [onBack] is the ← in the top bar, which goes to Recent files. The phone's Back does the same, unless
  * [onBackToSender] is given: a file another app handed over ("Open with") goes back to that app.
@@ -94,6 +97,8 @@ fun ReaderScreen(
     vm: ReaderViewModel,
     onBack: () -> Unit,
     onFillSign: () -> Unit,
+    onOrganise: () -> Unit,
+    onMerge: () -> Unit,
     onBackToSender: (() -> Unit)? = null,
     notice: ReaderNotice? = null,
     onNoticeShown: () -> Unit = {},
@@ -198,6 +203,18 @@ fun ReaderScreen(
                                     leadingIcon = { Icon(Icons.Outlined.Draw, contentDescription = null) },
                                     enabled = state.error == null,
                                     onClick = { pick(onFillSign) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.organise_pages)) },
+                                    leadingIcon = { Icon(Icons.Outlined.GridView, contentDescription = null) },
+                                    enabled = state.error == null,
+                                    onClick = { pick(onOrganise) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.merge_pdf)) },
+                                    leadingIcon = { Icon(Icons.Outlined.PostAdd, contentDescription = null) },
+                                    enabled = state.error == null,
+                                    onClick = { pick(onMerge) },
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.go_to_page)) },

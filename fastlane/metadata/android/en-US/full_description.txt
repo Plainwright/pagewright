@@ -1,13 +1,14 @@
-PageWright opens PDFs and lets you read, search, fill in and sign them.
+PageWright opens PDFs and lets you read, search, fill in and sign them, and merge, split and organise their pages.
 
 What it does:
 * Opens PDFs from the file picker, "Open with" or Share
 * Scroll, zoom, search, select and copy text, and Go to page
 * Recent and Starred files, with first-page pictures and where you left off
 * Fill & sign: fill in forms, type text and put ticks anywhere on a page, and sign with a signature you draw once
+* Organise pages: merge PDFs, extract pages as a new PDF, and reorder, rotate and delete pages
 * Save into the file or as a copy, without ever damaging the original, and share PDFs to other apps
 * A Recent PDFs widget for the home screen
 
-Permissions: none at all, not even internet access. Files come through Android's own file picker, "Open with" or Share. Your signature is kept in PageWright's private folder, is never part of a cloud backup, and can be deleted from Fill & sign.
+Permissions: none at all, not even internet access. Files come through Android's own file picker, "Open with" or Share, and so do PDFs to merge. Your signature is kept in PageWright's private folder, is never part of a cloud backup, and can be deleted from Fill & sign.
 
 PageWright is part of Plainwright: everyday apps with no ads, no paywalls, no trackers and no account. It is free software under the GNU General Public License v3.0, and still in development, so more features will come before version 1.0.
