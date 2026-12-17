@@ -210,5 +210,7 @@ Acrobat has all of these. PageWright removes them on purpose:
   and Save a copy.
 - **0.0.6:** Fill & sign: fill in form fields, type text and put ticks anywhere on a page, sign with a signature drawn
   once and kept on the phone, and save into the file or as a copy without ever damaging the original.
+- **0.1.0:** the first test release, with the same features as 0.0.6: the release APK is signed with Plainwright's
+  own key and comes with a SHA-256 checksum, and the store listing is in `fastlane/`. No change to permissions.
 - **Later:** bottom bar with Files and Tools, Add comment (highlight, draw, notes), night mode, merge, split, reorder,
   rotate and delete pages, compress, photos to PDF, print.
