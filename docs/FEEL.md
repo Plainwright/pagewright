@@ -96,6 +96,10 @@ its own icon and colours, and words things in its own voice.
 | Fill & sign tools sit in a bar at the bottom: text, marks and signature | Acrobat | Text, Tick and Signature, each an icon over its name. Pick one, then tap the page where it should go. | 0.0.6 |
 | Draw your signature once and reuse it | Acrobat, Xodo | Drawn on a full-screen pad, kept on the phone, and offered every time. The signature sheet has Add to page, Draw a new one and Delete. | 0.0.6 |
 | Save the filled-in form into the file, or as a copy | Acrobat, Xodo | Save goes into the file when the app it came from allows changes; otherwise, or if you prefer, Save a copy. | 0.0.6 |
+| Organise pages shows every page as a small picture in a grid | Acrobat, Xodo | ⋯ › Organise pages: a grid of pages, numbered in order, as many across as fit. | 0.2.0 |
+| Touch and hold a page, then drag it, to move it | Acrobat, Xodo | Same; the page lifts under your finger and the others make room. | 0.2.0 |
+| Pick pages, then rotate, delete or extract them from a bar at the bottom | Acrobat, Xodo | Tap pages to pick them (a red tick and frame); the bar offers Rotate, Delete, Extract and Select all. | 0.2.0 |
+| Combine files into one PDF | Acrobat, Xodo | Merge opens Android's file picker and adds that PDF's pages at the end. ⋯ › Merge with another PDF in the reader starts there. | 0.2.0 |
 
 ## Sharing
 
@@ -139,6 +143,31 @@ PageWright's Fill & sign, from the round red pen in the reader or ⋯ › Fill &
 Left out on purpose: sending a form for other people to sign through a company's service, and keeping signatures in
 an online account. PageWright's signature stays on the phone. Left out for now: crosses, dots and lines, initials,
 dates, and zooming in while filling in.
+
+## Organise pages
+
+Acrobat keeps organising pages and combining files behind its subscription, each as a card in Tools with a crown on
+it. Organising shows a grid of page pictures: pick pages to turn, delete or pull out, and drag them into a new order.
+Combining joins whole files into one. People switching mostly need exactly that: put a scan in the right order, turn
+the page that came out sideways, drop the blank one, send only the pages that matter, or join two PDFs into one.
+PageWright does both in one screen.
+
+PageWright's Organise pages, from ⋯ › Organise pages in the reader, free (0.2.0):
+
+- **Top bar:** ✕ on the left (it asks before dropping changes), "Organise pages" with the file's name under it, then
+  Undo and Save on the right.
+- **Pages** in a grid, as many across as fit, each with its number under it. Pages from a merged file also show that
+  file's name.
+- **Tap** a page to pick it: it gets a red frame and tick. **Touch and hold**, then drag, to move a page.
+- **Bottom bar:** with nothing picked, a line saying how it works, then Merge and Select all. With pages picked,
+  "3 pages picked" with Clear, then Rotate, Delete, Extract and Select all, each an icon over its name.
+- **Merge** opens Android's file picker and adds the PDF's pages at the end. ⋯ › Merge with another PDF in the reader
+  opens Organise pages straight on the picker.
+- **Extract** saves the picked pages as a new PDF named after them ("Report (pages 2-4).pdf").
+- **Save** makes a new PDF ("Report (edited).pdf", or "(merged)") with Android's Save screen; it opens in the reader.
+  The file you opened is never changed, so a mistake can't cost you the original.
+
+Left out for now: adding blank pages, copying a page, crop, and a Tools card that opens the file picker first.
 
 ## On the home screen: widget and shortcuts
 
@@ -212,5 +241,7 @@ Acrobat has all of these. PageWright removes them on purpose:
   once and kept on the phone, and save into the file or as a copy without ever damaging the original.
 - **0.1.0:** the first test release, with the same features as 0.0.6: the release APK is signed with Plainwright's
   own key and comes with a SHA-256 checksum, and the store listing is in `fastlane/`. No change to permissions.
-- **Later:** bottom bar with Files and Tools, Add comment (highlight, draw, notes), night mode, merge, split, reorder,
-  rotate and delete pages, compress, photos to PDF, print.
+- **0.2.0:** Organise pages: merge PDFs, extract pages as a new PDF, and reorder, rotate and delete pages, always
+  saved as a new PDF. No change to permissions.
+- **Later:** bottom bar with Files and Tools, Add comment (highlight, draw, notes), night mode, compress, photos to
+  PDF, print.

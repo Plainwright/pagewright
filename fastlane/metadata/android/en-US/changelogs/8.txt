@@ -1,0 +1,1 @@
+Organise pages: merge PDFs, extract pages as a new PDF, and drag to reorder, rotate and delete pages. Everything is saved as a new PDF, so the original is never changed. No ads, no account, and still no internet access.

@@ -23,8 +23,8 @@ android {
         minSdk = 30 // Android 11
         targetSdk = 36 // Android 16
         // Raise versionCode by 1 for every release; versionName follows CHANGELOG.md.
-        versionCode = 7
-        versionName = "0.1.0"
+        versionCode = 8
+        versionName = "0.2.0"
     }
 
     androidResources {

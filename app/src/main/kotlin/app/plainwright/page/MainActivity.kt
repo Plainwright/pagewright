@@ -21,8 +21,10 @@ import app.plainwright.common.about.AboutPlainwrightScreen
 import app.plainwright.common.theme.PlainwrightTheme
 import app.plainwright.page.data.RecentFile
 import app.plainwright.page.fill.FillViewModel
+import app.plainwright.page.pages.PagesViewModel
 import app.plainwright.page.ui.FillScreen
 import app.plainwright.page.ui.HomeViewModel
+import app.plainwright.page.ui.PagesScreen
 import app.plainwright.page.ui.ReaderNotice
 import app.plainwright.page.ui.ReaderScreen
 import app.plainwright.page.ui.ReaderViewModel
@@ -33,8 +35,9 @@ import app.plainwright.page.widget.HomeScreenLinks
 val PageRed = Color(0xFFDC2626)
 
 /**
- * Where the app is: Recent files, About, one PDF ("reader/<encoded content address>") or Fill & sign for one PDF
- * ("fill/<encoded content address>").
+ * Where the app is: Recent files, About, one PDF ("reader/<encoded content address>"), Fill & sign for one PDF
+ * ("fill/<encoded content address>") or Organise pages for one PDF ("pages/…", or "merge/…" to start by picking a PDF
+ * to merge).
  */
 private object Routes {
     const val HOME = "home"
@@ -45,6 +48,13 @@ private object Routes {
     fun readerUri(route: String): Uri? = if (route.startsWith(READER)) Uri.parse(Uri.decode(route.removePrefix(READER))) else null
     fun fill(uri: Uri) = FILL + Uri.encode(uri.toString())
     fun fillUri(route: String): Uri? = if (route.startsWith(FILL)) Uri.parse(Uri.decode(route.removePrefix(FILL))) else null
+    private const val PAGES = "pages/"
+    private const val MERGE = "merge/"
+    fun pages(uri: Uri, merge: Boolean = false) = (if (merge) MERGE else PAGES) + Uri.encode(uri.toString())
+    fun pagesUri(route: String): Uri? = listOf(PAGES, MERGE).firstOrNull { route.startsWith(it) }?.let {
+        Uri.parse(Uri.decode(route.removePrefix(it)))
+    }
+    fun pagesMerge(route: String): Boolean = route.startsWith(MERGE)
 }
 
 /** A FragmentActivity, because the PDF viewer is a Fragment hosted inside Compose. */
@@ -62,6 +72,7 @@ class MainActivity : FragmentActivity() {
                 val home: HomeViewModel = viewModel()
                 val reader: ReaderViewModel = viewModel()
                 val fill: FillViewModel = viewModel()
+                val pages: PagesViewModel = viewModel()
                 var route by rememberSaveable { mutableStateOf(Routes.HOME) }
                 var notice by rememberSaveable { mutableStateOf<ReaderNotice?>(null) }
                 // True while the reader shows a file another app handed over: the phone's Back returns to that app.
@@ -75,6 +86,7 @@ class MainActivity : FragmentActivity() {
 
                 fun goHome() {
                     if (Routes.readerUri(route) != null) reader.close()
+                    if (Routes.pagesUri(route) != null) pages.close()
                     handedOver = false
                     route = Routes.HOME
                 }
@@ -107,6 +119,7 @@ class MainActivity : FragmentActivity() {
 
                 val readerUri = Routes.readerUri(route)
                 val fillUri = Routes.fillUri(route)
+                val pagesUri = Routes.pagesUri(route)
                 when {
                     readerUri != null -> ReaderScreen(
                         uri = readerUri,
@@ -116,6 +129,8 @@ class MainActivity : FragmentActivity() {
                             route = Routes.HOME
                         },
                         onFillSign = { route = Routes.fill(readerUri) },
+                        onOrganise = { route = Routes.pages(readerUri) },
+                        onMerge = { route = Routes.pages(readerUri, merge = true) },
                         onBackToSender = if (handedOver) ({ finish() }) else null,
                         notice = notice,
                         onNoticeShown = { notice = null },
@@ -136,6 +151,19 @@ class MainActivity : FragmentActivity() {
                             notice = ReaderNotice.SAVED_COPY
                             home.open(copy, keepAccess = true) { route = Routes.reader(it) }
                         },
+                    )
+                    // Organise pages never changes the file: what it saves is a new PDF, which then opens in the reader.
+                    pagesUri != null -> PagesScreen(
+                        uri = pagesUri,
+                        vm = pages,
+                        startWithMerge = Routes.pagesMerge(route),
+                        onClose = { route = Routes.reader(pagesUri) },
+                        onSaved = { copy ->
+                            reader.close()
+                            notice = ReaderNotice.SAVED_COPY
+                            home.open(copy, keepAccess = true) { route = Routes.reader(it) }
+                        },
+                        onExtracted = { copy -> home.open(copy, keepAccess = true) {} },
                     )
                     route == Routes.ABOUT -> {
                         BackHandler { route = Routes.HOME }

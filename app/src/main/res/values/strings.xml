@@ -136,6 +136,40 @@
     <string name="delete_signature_body">It is removed from this phone. Signatures already saved into PDFs stay in them.</string>
     <string name="signature_deleted">Signature deleted</string>
 
+    <!-- Organise pages: merge, extract, reorder, rotate and delete pages -->
+    <string name="organise_pages">Organise pages</string>
+    <string name="merge_pdf">Merge with another PDF</string>
+    <string name="tool_merge">Merge</string>
+    <string name="tool_rotate">Rotate</string>
+    <string name="tool_extract">Extract</string>
+    <string name="select_all">Select all</string>
+    <string name="pages_hint">Tap pages to pick them. Touch and hold a page, then drag it to move it.</string>
+    <plurals name="pages_picked">
+        <item quantity="one">%d page picked</item>
+        <item quantity="other">%d pages picked</item>
+    </plurals>
+    <string name="page_n">Page %1$d</string>
+    <string name="page_from">Page %1$d, from %2$s</string>
+    <string name="picked">Picked</string>
+    <string name="not_picked">Not picked</string>
+    <string name="move_earlier">Move earlier</string>
+    <string name="move_later">Move later</string>
+    <plurals name="merged_pages">
+        <item quantity="one">Added %1$d page from %2$s at the end</item>
+        <item quantity="other">Added %1$d pages from %2$s at the end</item>
+    </plurals>
+    <string name="merge_locked">%1$s is protected with a password or against changes, so it can\'t be merged yet.</string>
+    <string name="merge_unreachable">PageWright couldn\'t read %1$s.</string>
+    <string name="merge_unreadable">%1$s is damaged or not a PDF, so it can\'t be merged.</string>
+    <string name="no_file_picker">This phone has no file picker to choose a PDF with.</string>
+    <string name="pages_locked">This PDF is protected with a password or against changes, so PageWright can\'t change its pages yet.</string>
+    <string name="pages_signed">This PDF has a digital signature. A new PDF made from its pages can\'t keep that signature valid.</string>
+    <string name="leave_pages_body">The changes to the pages will be lost. The file itself stays as it is.</string>
+    <string name="cant_delete_all_title">Keep at least one page</string>
+    <string name="cant_delete_all_body">A PDF needs at least one page. Pick only the pages you want to delete, or use Extract to keep the others as a new PDF.</string>
+    <string name="pages_build_failed">PageWright couldn\'t make the new PDF. The file may be damaged. Your changes are still here.</string>
+    <string name="extracted_saved">Saved %1$s. It\'s in Recent files too.</string>
+
     <!-- Home screen: the widget and the long-press shortcuts -->
     <string name="widget_name">Recent PDFs</string>
     <string name="widget_description">Your recent PDFs on the home screen, and + to open another.</string>
