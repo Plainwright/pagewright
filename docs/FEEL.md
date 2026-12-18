@@ -212,5 +212,7 @@ Acrobat has all of these. PageWright removes them on purpose:
   once and kept on the phone, and save into the file or as a copy without ever damaging the original.
 - **0.1.0:** the first test release, with the same features as 0.0.6: the release APK is signed with Plainwright's
   own key and comes with a SHA-256 checksum, and the store listing is in `fastlane/`. No change to permissions.
+- **0.1.1:** a filled-in copy carries its answers as part of the page, so they show in every PDF app, including
+  PageWright on Android 14 and older; the file itself keeps its fields. No change to permissions.
 - **Later:** bottom bar with Files and Tools, Add comment (highlight, draw, notes), night mode, merge, split, reorder,
   rotate and delete pages, compress, photos to PDF, print.

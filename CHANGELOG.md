@@ -3,6 +3,20 @@
 Everything added, changed or removed in PageWright, newest first.
 Versions follow major.minor.patch. 1.0.0 will be the first public release, as part of Plainwright 1.0.
 
+## [0.1.1] - 2026-12-18
+
+A fix for Fill & sign.
+
+### Fixed
+- A filled-in copy saved with Save a copy opened with empty fields in PageWright on Android 14 and older, because the
+  PDF viewer there draws no form fields. Copies now carry the answers as part of the page, so every PDF app shows
+  them. The fields in a copy can no longer be changed; the file you filled in keeps its fields.
+- After saving into the file itself on Android 14 and older, PageWright now says that other PDF apps show the
+  answers and that a saved copy shows them in PageWright too, instead of seeming to have lost them.
+
+### Permissions
+- None, as in 0.1.0. Still no internet access.
+
 ## [0.1.0] - 2026-12-16
 
 The first test release, with the same features as 0.0.6. The APK on the Releases page is signed and has a SHA-256

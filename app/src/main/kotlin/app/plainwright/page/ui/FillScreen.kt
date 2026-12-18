@@ -155,7 +155,7 @@ fun FillScreen(
     uri: Uri,
     vm: FillViewModel,
     onClose: () -> Unit,
-    onSavedInto: (Uri) -> Unit,
+    onSavedInto: (Uri, filledFields: Boolean) -> Unit,
     onSavedCopy: (Uri) -> Unit,
 ) {
     LaunchedEffect(uri) { vm.open(uri) }
@@ -308,9 +308,9 @@ fun FillScreen(
         selected = null
     }
 
-    fun prepareThen(next: (File) -> Unit) {
+    fun prepareThen(flatten: Boolean = false, next: (File) -> Unit) {
         scope.launch {
-            when (val prepared = vm.prepare()) {
+            when (val prepared = vm.prepare(flatten)) {
                 is Prepared.Ready -> next(prepared.file)
                 is Prepared.Problems -> dialog = FillDialog.Problems(prepared.problems)
                 Prepared.Failed -> dialog = FillDialog.BuildFailed
@@ -318,14 +318,16 @@ fun FillScreen(
         }
     }
 
-    fun saveCopy() = prepareThen { file -> saveAs(file.path, filledCopyName(state.name, state.signedOnly), rescue = false) }
+    // A copy is usually sent on or kept as the finished form: its answers become part of the page, so every PDF app
+    // (and PageWright itself on Android 14 and older) shows them.
+    fun saveCopy() = prepareThen(flatten = true) { file -> saveAs(file.path, filledCopyName(state.name, state.signedOnly), rescue = false) }
 
     fun saveInto() = prepareThen { file ->
         scope.launch {
             when (val outcome = vm.replaceOriginal(file)) {
                 SaveOutcome.Saved -> {
                     vm.close()
-                    onSavedInto(uri)
+                    onSavedInto(uri, state.values.isNotEmpty())
                 }
                 SaveOutcome.ChangedMeanwhile -> dialog = FillDialog.ChangedMeanwhile
                 SaveOutcome.NotSaved -> dialog = FillDialog.NotSaved
