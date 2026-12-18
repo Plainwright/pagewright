@@ -104,6 +104,10 @@ object FillFile {
     /**
      * Writes [values] and [placed] into a fresh copy of [original] at [out], then reads [out] back to check it is a
      * PDF with the same pages. [original] itself is only read.
+     *
+     * With [flatten], the filled-in fields become part of the page: every PDF app shows the answers, including
+     * Android's own PDF viewer before Android 15, which draws no form fields at all; the fields can't be changed
+     * afterwards. If flattening fails, the fields are kept as they are rather than not saving at all.
      */
     fun build(
         original: File,
@@ -112,10 +116,27 @@ object FillFile {
         values: Map<Int, FieldValue>,
         placed: List<Placed>,
         unicodeFont: () -> InputStream,
+        flatten: Boolean = false,
+        flattenWith: (PDDocument) -> Unit = PdfForms::flatten,
     ): Built = try {
         out.delete()
-        val problems = PDDocument.load(original, memory()).use { doc ->
-            PdfForms.write(doc, content.fields, values, placed, unicodeFont).also { if (it.isEmpty()) doc.save(out) }
+        fun write(flat: Boolean) = PDDocument.load(original, memory()).use { doc ->
+            PdfForms.write(doc, content.fields, values, placed, unicodeFont).also {
+                if (it.isEmpty()) {
+                    if (flat) flattenWith(doc)
+                    doc.save(out)
+                }
+            }
+        }
+        val problems = if (!flatten) {
+            write(flat = false)
+        } else {
+            try {
+                write(flat = true)
+            } catch (_: Exception) {
+                out.delete()
+                write(flat = false)
+            }
         }
         when {
             problems.isNotEmpty() -> Built.Problems(problems)

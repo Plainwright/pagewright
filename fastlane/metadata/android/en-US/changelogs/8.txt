@@ -1,0 +1,1 @@
+Fill & sign fix: a filled-in copy now shows its answers in every PDF app, including PageWright on Android 14 and older. No ads, no account, and still no internet access.
