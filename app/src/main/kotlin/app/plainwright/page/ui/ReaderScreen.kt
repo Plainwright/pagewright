@@ -3,8 +3,8 @@ package app.plainwright.page.ui
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,10 +60,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -77,6 +82,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.plainwright.page.R
 import app.plainwright.page.model.pageIndexFromInput
 import app.plainwright.page.reader.ReaderFragment
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /** What the reader says once, when it comes back from Fill & sign. */
@@ -150,6 +156,9 @@ fun ReaderScreen(
     }
 
     val insets = safeInsets
+    // How far the top bar is down: 1 in place, 0 slid away while reading.
+    val barShown = !state.immersive || state.error != null
+    val barDown = animateFloatAsState(if (barShown) 1f else 0f, tween(durationMillis = 220), label = "top bar")
     Scaffold(
         contentWindowInsets = insets,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -166,10 +175,12 @@ fun ReaderScreen(
             }
         },
         topBar = {
-            AnimatedVisibility(
-                visible = !state.immersive || state.error != null,
-                enter = expandVertically(),
-                exit = shrinkVertically(),
+            // Always the same height, so sliding it never resizes the pages below. Slid away, it can't be reached.
+            Box(
+                Modifier
+                    .graphicsLayer { translationY = -size.height * (1f - barDown.value) }
+                    .focusProperties { canFocus = barShown }
+                    .then(if (barShown) Modifier else Modifier.clearAndSetSemantics {}),
             ) {
                 TopAppBar(
                     windowInsets = insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
@@ -262,8 +273,9 @@ fun ReaderScreen(
     ) { padding ->
         // With the top bar hidden, keep the pages clear of the status bar, the navigation buttons and the camera
         // cut-out, so the end of the last page and the page handle at the side can always be reached.
-        val content = if (state.immersive && state.error == null) Modifier.windowInsetsPadding(insets) else Modifier.padding(padding)
-        Box(Modifier.fillMaxSize().then(content)) {
+        val density = LocalDensity.current
+        val barHeight = with(density) { (padding.calculateTopPadding().roundToPx() - insets.getTop(density)).coerceAtLeast(0) }
+        Box(Modifier.fillMaxSize().windowInsetsPadding(insets).belowBar(barHeight, barShown) { barDown.value }) {
             key(uri) {
                 AndroidFragment<ReaderFragment>(modifier = Modifier.fillMaxSize()) { f ->
                     fragment = f
@@ -289,6 +301,18 @@ fun ReaderScreen(
             onDismiss = { showGoTo = false },
         )
     }
+}
+
+/**
+ * Keeps the pages just under a top bar of [barHeight] pixels while it slides; [barDown] is 1 with the bar in place and
+ * 0 with it away. The pages only move while it slides. They get their new height once: before the bar leaves, or when it
+ * has arrived. Resizing the PDF view on every frame made it stutter at the top of page 1.
+ */
+private fun Modifier.belowBar(barHeight: Int, barShown: Boolean, barDown: () -> Float): Modifier = layout { measurable, constraints ->
+    val inPlace = barShown && barDown() == 1f
+    val height = (constraints.maxHeight - if (inPlace) barHeight else 0).coerceAtLeast(0)
+    val pages = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+    layout(constraints.maxWidth, constraints.maxHeight) { pages.place(0, (barHeight * barDown()).roundToInt()) }
 }
 
 /** Asks for a page number, 1 to [pageCount], and goes there. */
