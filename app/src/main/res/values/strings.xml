@@ -109,6 +109,7 @@
     <string name="save_copy_body">The app %1$s came from only lets PageWright read it, so your changes go into a copy. Pick a folder and a name for it next.</string>
     <string name="signed_warning">This PDF has a digital signature. Once it is changed, PDF apps will show that signature as no longer valid.</string>
     <string name="saved_into">Saved into %1$s</string>
+    <string name="saved_into_fields_hidden">Saved into %1$s. Other PDF apps show the answers; PageWright shows filled-in fields on Android 15 and newer, or in a saved copy.</string>
     <string name="saved_copy">Saved %1$s</string>
     <string name="cant_save_title">Can\'t save yet</string>
     <string name="problem_field_letters">%1$s has letters PageWright can\'t write into this form yet.</string>

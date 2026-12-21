@@ -1,1 +1,3 @@
-Organise pages: merge PDFs, extract pages as a new PDF, and drag to reorder, rotate and delete pages. Everything is saved as a new PDF, so the original is never changed. No ads, no account, and still no internet access.
+Organise pages: merge PDFs, extract pages as a new PDF, and drag to reorder, rotate and delete pages. The original is never changed.
+Fixed: filled-in copies show their answers on every Android version, and no more stutter when scrolling back to page 1.
+No ads, no account, no internet access.

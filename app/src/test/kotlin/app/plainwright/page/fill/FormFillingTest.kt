@@ -119,6 +119,52 @@ class FormFillingTest {
         assertTrue(before.contentEquals(SafeSave.digest(original)))
     }
 
+    // The library's flattening measures each field with Android's graphics classes, which these tests only have as
+    // empty stand-ins, so it can't run here; these check that a copy goes through it, and what happens if it fails.
+    @Test fun aCopyIsFlattenedBeforeItIsSaved() {
+        TestPdfs.form(original)
+        val content = open()
+        val values = mapOf(content.field("Full name").id to FieldValue.Text("Ada Lovelace"))
+        var flattened = false
+
+        val built = FillFile.build(original, out, content, values, emptyList(), TestPdfs.unicodeFont, flatten = true) { doc ->
+            // What flattening leaves behind: the answers stay, the form's fields are gone.
+            assertEquals("Ada Lovelace", (doc.terminal("name") as PDTextField).value)
+            doc.documentCatalog.acroForm.fields = emptyList()
+            flattened = true
+        }
+
+        assertEquals(Built.Ready(out), built)
+        assertTrue(flattened)
+        result { doc -> assertTrue(doc.documentCatalog.acroForm.fields.isEmpty()) }
+    }
+
+    @Test fun aCopyThatCantBeFlattenedIsStillSavedWithItsFields() {
+        TestPdfs.form(original)
+        val content = open()
+        val values = mapOf(content.field("Full name").id to FieldValue.Text("Ada Lovelace"))
+
+        val built = FillFile.build(original, out, content, values, emptyList(), TestPdfs.unicodeFont, flatten = true) {
+            throw IllegalArgumentException("can't flatten this one")
+        }
+
+        assertEquals(Built.Ready(out), built)
+        result { doc -> assertEquals("Ada Lovelace", (doc.terminal("name") as PDTextField).value) }
+    }
+
+    @Test fun savingIntoTheFileKeepsTheFieldsEditable() {
+        TestPdfs.form(original)
+        val content = open()
+
+        val built = build(content, values = mapOf(content.field("Full name").id to FieldValue.Text("Ada Lovelace")))
+
+        assertEquals(Built.Ready(out), built)
+        result { doc ->
+            assertEquals("Ada Lovelace", (doc.terminal("name") as PDTextField).value)
+            assertTrue(doc.getPage(0).annotations.any { it.subtype == "Widget" })
+        }
+    }
+
     @Test fun filledValuesReadBackAsTheNewStartingPoint() {
         TestPdfs.form(original)
         val content = open()

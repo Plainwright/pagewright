@@ -34,6 +34,15 @@ Organise pages: merge PDFs, extract pages, and reorder, rotate and delete pages.
   message instead of opening; picking one to merge says so and changes nothing. A PDF with a digital signature says
   that the new PDF can't keep that signature valid.
 
+### Fixed
+- A filled-in copy saved with Save a copy opened with empty fields in PageWright on Android 14 and older, because the
+  PDF viewer there draws no form fields. Copies now carry the answers as part of the page, so every PDF app shows
+  them. The fields in a copy can no longer be changed; the file you filled in keeps its fields.
+- After saving into the file itself on Android 14 and older, PageWright now says that other PDF apps show the
+  answers and that a saved copy shows them in PageWright too, instead of seeming to have lost them.
+- Scrolling back up to page 1 no longer stutters. The top bar used to resize the whole PDF on every frame while it
+  came back; now it slides in and the PDF moves with it. Reported by a tester.
+
 ### Not yet
 - Organise pages can't open PDFs locked with a password or protected against changes.
 - Adding blank pages, copying a page, and moving pages between files without merging them first.
@@ -42,7 +51,6 @@ Organise pages: merge PDFs, extract pages, and reorder, rotate and delete pages.
 ### Permissions
 - None, as in 0.1.0. PDFs to merge come through Android's file picker, which gives PageWright that one file only.
   Still no internet access.
-
 ## [0.1.0] - 2026-12-16
 
 The first test release, with the same features as 0.0.6. The APK on the Releases page is signed and has a SHA-256

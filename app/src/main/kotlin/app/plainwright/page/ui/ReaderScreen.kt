@@ -42,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -79,7 +80,7 @@ import app.plainwright.page.reader.ReaderFragment
 import kotlinx.coroutines.launch
 
 /** What the reader says once, when it comes back from Fill & sign. */
-enum class ReaderNotice { SAVED_INTO, SAVED_COPY }
+enum class ReaderNotice { SAVED_INTO, SAVED_INTO_FIELDS_HIDDEN, SAVED_COPY }
 
 /**
  * One PDF: the top bar (back, file name, search, ⋯) over Google's PDF viewer, and the round Fill & sign button at the
@@ -130,8 +131,11 @@ fun ReaderScreen(
         snackbar.showSnackbar(
             when (notice) {
                 ReaderNotice.SAVED_INTO -> res.getString(R.string.saved_into, state.name)
+                ReaderNotice.SAVED_INTO_FIELDS_HIDDEN -> res.getString(R.string.saved_into_fields_hidden, state.name)
                 ReaderNotice.SAVED_COPY -> res.getString(R.string.saved_copy, state.name)
             },
+            // The longer note needs time to read.
+            duration = if (notice == ReaderNotice.SAVED_INTO_FIELDS_HIDDEN) SnackbarDuration.Long else SnackbarDuration.Short,
         )
     }
 

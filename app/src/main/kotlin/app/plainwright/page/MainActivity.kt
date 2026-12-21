@@ -2,6 +2,7 @@ package app.plainwright.page
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -140,10 +141,15 @@ class MainActivity : FragmentActivity() {
                         uri = fillUri,
                         vm = fill,
                         onClose = { route = Routes.reader(fillUri) },
-                        onSavedInto = { saved ->
+                        onSavedInto = { saved, filledFields ->
                             // The reader reads the file afresh, and Recent files picks up its new size.
                             reader.close()
-                            notice = ReaderNotice.SAVED_INTO
+                            // Before Android 15 the reader draws no form fields, so the answers just saved don't show.
+                            notice = if (filledFields && Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                                ReaderNotice.SAVED_INTO_FIELDS_HIDDEN
+                            } else {
+                                ReaderNotice.SAVED_INTO
+                            }
                             home.open(saved, keepAccess = false) { route = Routes.reader(it) }
                         },
                         onSavedCopy = { copy ->

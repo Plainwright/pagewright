@@ -1,5 +1,6 @@
 package app.plainwright.page.fill
 
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
@@ -270,6 +271,29 @@ object PdfForms {
     }
 
     private class LettersMissing : Exception()
+
+    /**
+     * Draws every field's look into its page and removes the fields, so the answers are plain page content. Fields
+     * already carry a look for their value (see [withFontFallback]), so nothing is redrawn here.
+     */
+    fun flatten(doc: PDDocument) {
+        val acroForm = doc.documentCatalog.acroForm ?: return
+        if (acroForm.fields.isEmpty()) return
+        // The library scales each look to its field's box by dividing by the look's own size. Some forms carry looks
+        // with no size (often for an empty or "off" state), which would stop it, so those get the size of their box.
+        for (field in acroForm.fieldTree) {
+            if (field !is PDTerminalField) continue
+            for (widget in field.widgets) {
+                val look = widget.normalAppearanceStream ?: continue
+                val box = look.bBox
+                if (box == null || box.width <= 0f || box.height <= 0f) {
+                    val rect = widget.rectangle
+                    look.bBox = PDRectangle(maxOf(rect?.width ?: 1f, 1f), maxOf(rect?.height ?: 1f, 1f))
+                }
+            }
+        }
+        acroForm.flatten()
+    }
 
     /**
      * Runs [set], which fills in [field]. If the form's font can't show some letters, the field switches to
