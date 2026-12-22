@@ -242,8 +242,9 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * Makes the filled-in PDF, ready to save. It goes into PageWright's cache, outside the folder that is deleted when
      * Fill & sign closes, so a copy can still be saved if Android stops PageWright while the Save screen is open.
+     * A copy is [flatten]ed (see [FillFile.build]); the file itself keeps its fields, so they can be changed again.
      */
-    suspend fun prepare(): Prepared {
+    suspend fun prepare(flatten: Boolean = false): Prepared {
         val s = session ?: return Prepared.Failed
         val state = _state.value
         _state.update { it.copy(busy = true) }
@@ -255,7 +256,7 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 val out = File(outDir, "filled.pdf")
                 val placed = state.placed.filter { it !is PlacedText || it.text.isNotBlank() }
-                when (val built = FillFile.build(s.original, out, s.content, state.values, placed, PdfBoxSetup::unicodeFont)) {
+                when (val built = FillFile.build(s.original, out, s.content, state.values, placed, PdfBoxSetup::unicodeFont, flatten)) {
                     is Built.Ready -> Prepared.Ready(built.file)
                     is Built.Problems -> Prepared.Problems(built.problems)
                     Built.Failed -> Prepared.Failed

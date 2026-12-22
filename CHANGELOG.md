@@ -3,6 +3,54 @@
 Everything added, changed or removed in PageWright, newest first.
 Versions follow major.minor.patch. 1.0.0 will be the first public release, as part of Plainwright 1.0.
 
+## [0.2.0] - 2026-12-22
+
+Organise pages: merge PDFs, extract pages, and reorder, rotate and delete pages.
+
+### Added
+- **Organise pages**, from ⋯ › Organise pages in the reader. Every page shows as a small picture in a grid, numbered
+  in order. Tap pages to pick them; the bar at the bottom then offers Rotate (a quarter turn clockwise each tap),
+  Delete, Extract and Select all. Touch and hold a page, then drag it, to move it. Undo steps back through every
+  change. TalkBack reads each page with its number and offers Move earlier and Move later.
+- **Merge.** Merge at the bottom of Organise pages, or ⋯ › Merge with another PDF in the reader, opens Android's file
+  picker. The pages of the PDF you pick are added after the last page, with its name under each of them, and can be
+  moved, turned and deleted like the others. Merge as many PDFs as you like, one after another.
+- **Extract** (split) saves the picked pages, in the order shown, as a new PDF anywhere Android's Save screen offers,
+  named after the pages ("Report (pages 2-4, 7).pdf"). It also joins Recent files.
+- **Save** makes a new PDF ("Report (edited).pdf", or "(merged)") with Android's Save screen. It opens in the reader
+  and joins Recent files.
+
+### Safety
+- Organise pages never changes the file you opened: everything it saves is a new PDF. It works on PageWright's own
+  copy of the file, and the new PDF is made and read back to check its pages before it is saved, then compared byte for
+  byte once it is.
+- The new PDF is built from copies of the pages you keep, so nothing of a deleted page stays hidden in it: not its
+  text, pictures or form fields, nor links and bookmarks pointing at it.
+- Form fields on the pages you keep can still be filled in. Fields with the same name in two merged PDFs are kept
+  apart (the second gets " (2)" after its name), so filling in one doesn't fill in the other.
+- Bookmarks to the pages you keep stay, each merged file's after the last. Links between pages still lead to the
+  same page wherever it moved.
+- PDFs locked with a password or protected against changes, damaged files and files that aren't PDFs get a clear
+  message instead of opening; picking one to merge says so and changes nothing. A PDF with a digital signature says
+  that the new PDF can't keep that signature valid.
+
+### Fixed
+- A filled-in copy saved with Save a copy opened with empty fields in PageWright on Android 14 and older, because the
+  PDF viewer there draws no form fields. Copies now carry the answers as part of the page, so every PDF app shows
+  them. The fields in a copy can no longer be changed; the file you filled in keeps its fields.
+- After saving into the file itself on Android 14 and older, PageWright now says that other PDF apps show the
+  answers and that a saved copy shows them in PageWright too, instead of seeming to have lost them.
+- Scrolling back up to page 1 no longer stutters. The top bar used to resize the whole PDF on every frame while it
+  came back; now it slides in and the PDF moves with it. Reported by a tester.
+
+### Not yet
+- Organise pages can't open PDFs locked with a password or protected against changes.
+- Adding blank pages, copying a page, and moving pages between files without merging them first.
+- Article threads, and the page labels and tags some PDFs carry for screen readers, are left out of the new PDF.
+
+### Permissions
+- None, as in 0.1.0. PDFs to merge come through Android's file picker, which gives PageWright that one file only.
+  Still no internet access.
 ## [0.1.0] - 2026-12-16
 
 The first test release, with the same features as 0.0.6. The APK on the Releases page is signed and has a SHA-256
