@@ -100,6 +100,7 @@ its own icon and colours, and words things in its own voice.
 | Touch and hold a page, then drag it, to move it | Acrobat, Xodo | Same; the page lifts under your finger and the others make room. | 0.2.0 |
 | Pick pages, then rotate, delete or extract them from a bar at the bottom | Acrobat, Xodo | Tap pages to pick them (a red tick and frame); the bar offers Rotate, Delete, Extract and Select all. | 0.2.0 |
 | Combine files into one PDF | Acrobat, Xodo | Merge opens Android's file picker and adds that PDF's pages at the end. ⋯ › Merge with another PDF in the reader starts there. | 0.2.0 |
+| Tools ask for a protected file's password | Acrobat, Xodo | Fill & sign, Organise pages and Merge ask for it, and protect what they save the same way. | 0.2.1 |
 
 ## Sharing
 
@@ -243,5 +244,7 @@ Acrobat has all of these. PageWright removes them on purpose:
   own key and comes with a SHA-256 checksum, and the store listing is in `fastlane/`. No change to permissions.
 - **0.2.0:** Organise pages: merge PDFs, extract pages as a new PDF, and reorder, rotate and delete pages, always
   saved as a new PDF. No change to permissions.
+- **0.2.1:** Fill & sign, Organise pages and Merge ask for a protected PDF's password, and what they save is protected
+  the same way. No change to permissions.
 - **Later:** bottom bar with Files and Tools, Add comment (highlight, draw, notes), night mode, compress, photos to
   PDF, print.

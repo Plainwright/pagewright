@@ -60,7 +60,7 @@ class BundledFontMapper : FontMapper {
 sealed interface Opened {
     data class Ready(val content: FormContent) : Opened
 
-    /** Locked with a password or protected against changes: Fill & sign can't save into it. */
+    /** Still protected: [PdfLock] takes the protection off first. */
     data object Locked : Opened
 
     /** Not a PDF, or too damaged to change. */
@@ -86,8 +86,7 @@ object FillFile {
 
     fun open(file: File): Opened = try {
         PDDocument.load(file, memory()).use { doc ->
-            // Protected files come with rules about changes, and saving them correctly needs care Fill & sign
-            // doesn't take yet. Better to say so than to strip the protection.
+            // Only a file PdfLock has unlocked, and whose protection will be put back, is worked on.
             if (doc.isEncrypted) Opened.Locked else Opened.Ready(PdfForms.read(doc))
         }
     } catch (_: InvalidPasswordException) {

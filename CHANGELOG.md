@@ -3,6 +3,34 @@
 Everything added, changed or removed in PageWright, newest first.
 Versions follow major.minor.patch. 1.0.0 will be the first public release, as part of Plainwright 1.0.
 
+## [0.2.1] - 2026-12-22
+
+Password-protected PDFs can be filled in, signed and organised.
+
+### Added
+- Fill & sign and Organise pages ask for the password of a protected PDF instead of turning it away. Merge does too.
+  A wrong password says so and asks again.
+- What you save is protected too, with the password you opened it with and the same rules about printing and copying. A
+  new PDF made from several files gets the protection of the first protected one in it.
+- A PDF that can be read but doesn't allow changes asks for its password for changes. Without that password
+  PageWright leaves it alone, as before.
+
+### Safety
+- The protected file itself is never changed: Fill & sign saves into a copy.
+- Passwords are kept in memory only while the file is open, and never saved or logged.
+- While you work, PageWright's private copy has its protection off. It is deleted when you close the file, or the next
+  time PageWright opens if Android stopped it in between.
+
+### Not yet
+- PDFs protected with a certificate instead of a password.
+- The reader asks for the password by itself, so a protected PDF you go on to fill in asks twice.
+
+### Development
+- 10 new unit tests for protected files, with 40, 128 and 256 bit protection.
+
+### Permissions
+- None, as in 0.2.0. Still no internet access.
+
 ## [0.2.0] - 2026-12-22
 
 Organise pages: merge PDFs, extract pages, and reorder, rotate and delete pages.

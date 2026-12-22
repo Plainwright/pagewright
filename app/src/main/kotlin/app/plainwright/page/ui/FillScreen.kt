@@ -453,7 +453,10 @@ fun FillScreen(
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
                 state.failure != null -> FillFailurePanel(state.failure!!, onBack = ::close)
-                state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    val ask = state.ask
+                    if (ask != null) PasswordDialog(state.name, ask, onUnlock = vm::unlock, onCancel = ::close) else CircularProgressIndicator()
+                }
                 else -> FillPages(
                     state = state,
                     listState = listState,
@@ -541,6 +544,7 @@ fun FillScreen(
             dialog = shown,
             name = state.name,
             signed = state.digitallySigned,
+            locked = state.locked,
             onDismiss = { dialog = null },
             onLeave = {
                 dialog = null
@@ -801,6 +805,7 @@ private fun FillDialogs(
     dialog: FillDialog,
     name: String,
     signed: Boolean,
+    locked: Boolean,
     onDismiss: () -> Unit,
     onLeave: () -> Unit,
     onSaveInto: () -> Unit,
@@ -831,7 +836,7 @@ private fun FillDialogs(
         FillDialog.CopyOnly -> AlertDialog(
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.save_copy_title)) },
-            text = { Text(stringResource(R.string.save_copy_body, name) + signedNote) },
+            text = { Text(stringResource(if (locked) R.string.save_locked_copy_body else R.string.save_copy_body, name) + signedNote) },
             confirmButton = { TextButton(onClick = onSaveCopy) { Text(stringResource(R.string.save_copy)) } },
             dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
         )

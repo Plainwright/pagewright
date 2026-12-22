@@ -345,10 +345,21 @@ fun PagesScreen(
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
                 state.failure != null -> PagesFailurePanel(state.failure!!, onBack = ::close)
-                state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (state.ask == null) CircularProgressIndicator()
+                }
                 else -> PageGrid(state = state, gridState = gridState, vm = vm, enabled = !state.busy)
             }
         }
+    }
+
+    state.ask?.let { waiting ->
+        PasswordDialog(
+            name = waiting.name,
+            ask = waiting.ask,
+            onUnlock = vm::unlock,
+            onCancel = { if (waiting.merging) vm.cancelUnlock() else close() },
+        )
     }
 
     when (dialog) {
@@ -389,7 +400,10 @@ private fun PageGrid(state: PagesState, gridState: LazyGridState, vm: PagesViewM
     val currentState by rememberUpdatedState(state)
     val canDrag by rememberUpdatedState(enabled)
     val drag = rememberGridDrag(gridState) { from, to -> vm.dragMove(from, to) }
-    val notice = if (state.signed) stringResource(R.string.pages_signed) else null
+    val notice = listOfNotNull(
+        state.lockedSource?.let { stringResource(R.string.pages_locked_copy, state.sources[it].name) },
+        if (state.signed) stringResource(R.string.pages_signed) else null,
+    ).joinToString("\n").ifEmpty { null }
 
     Column(Modifier.fillMaxSize()) {
         if (notice != null) {
