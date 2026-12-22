@@ -93,7 +93,21 @@
     <string name="no_fields">This PDF has no fields to fill in. Use Text, Tick and Signature below to write on it.</string>
     <string name="fields_unsupported">This form was made for other apps, so its fields can\'t be filled in here. You can still add text, ticks and your signature.</string>
     <string name="type_your_own">Or type your own</string>
-    <string name="fill_locked">This PDF is protected with a password or against changes, so PageWright can\'t fill it in or sign it yet.</string>
+    <string name="fill_locked">This PDF is protected in a way PageWright can\'t unlock, such as with a certificate, so it can\'t be filled in or signed here.</string>
+
+    <!-- Password-protected PDFs, in Fill & sign and Organise pages -->
+    <string name="password">Password</string>
+    <string name="password_title">Locked PDF</string>
+    <string name="password_body">Type the password for %1$s. PageWright doesn\'t keep it.</string>
+    <string name="password_changes_title">Protected against changes</string>
+    <string name="password_changes_body">%1$s can be read, but whoever made it doesn\'t allow changes. If you have its password for changes, type it here. PageWright doesn\'t keep it.</string>
+    <string name="password_wrong">That password doesn\'t work here. Check it and try again.</string>
+    <string name="password_show">Show password</string>
+    <string name="password_hide">Hide password</string>
+    <string name="unlock">Unlock</string>
+    <string name="save_locked_copy_body">%1$s is protected, so it stays as it is and your changes go into a copy. The copy gets the same protection. Pick a folder and a name for it next.</string>
+    <string name="pages_locked_copy">%1$s is protected, so the new PDF gets the same protection.</string>
+
     <string name="fill_unreachable">PageWright can no longer read this file. It may have been moved or deleted.</string>
     <string name="fill_unreadable">This PDF is damaged or built in a way PageWright can\'t change yet.</string>
     <string name="back_to_file">Back to the file</string>
@@ -159,11 +173,11 @@
         <item quantity="one">Added %1$d page from %2$s at the end</item>
         <item quantity="other">Added %1$d pages from %2$s at the end</item>
     </plurals>
-    <string name="merge_locked">%1$s is protected with a password or against changes, so it can\'t be merged yet.</string>
+    <string name="merge_locked">%1$s is protected in a way PageWright can\'t unlock, so it can\'t be merged.</string>
     <string name="merge_unreachable">PageWright couldn\'t read %1$s.</string>
     <string name="merge_unreadable">%1$s is damaged or not a PDF, so it can\'t be merged.</string>
     <string name="no_file_picker">This phone has no file picker to choose a PDF with.</string>
-    <string name="pages_locked">This PDF is protected with a password or against changes, so PageWright can\'t change its pages yet.</string>
+    <string name="pages_locked">This PDF is protected in a way PageWright can\'t unlock, such as with a certificate, so its pages can\'t be changed here.</string>
     <string name="pages_signed">This PDF has a digital signature. A new PDF made from its pages can\'t keep that signature valid.</string>
     <string name="leave_pages_body">The changes to the pages will be lost. The file itself stays as it is.</string>
     <string name="cant_delete_all_title">Keep at least one page</string>

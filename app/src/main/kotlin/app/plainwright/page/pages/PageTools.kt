@@ -30,7 +30,7 @@ sealed interface PagesOpened {
     /** [pages] are the file's pages as shown; [signed] is true if it carries a digital signature. */
     data class Ready(val pages: List<PageGeometry>, val signed: Boolean) : PagesOpened
 
-    /** Locked with a password or protected against changes. */
+    /** Still protected: [app.plainwright.page.fill.PdfLock] takes the protection off first. */
     data object Locked : PagesOpened
 
     /** Not a PDF, or too damaged to change. */
@@ -51,8 +51,7 @@ object PageTools {
 
     fun open(file: File): PagesOpened = try {
         PDDocument.load(file, memory()).use { doc ->
-            // A protected file comes with rules about changes. Making a new PDF from it would drop them, so say so
-            // instead, as Fill & sign does.
+            // Only a file PdfLock has unlocked, and whose protection will be put back, is worked on.
             if (doc.isEncrypted) {
                 PagesOpened.Locked
             } else {

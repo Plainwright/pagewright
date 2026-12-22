@@ -26,7 +26,7 @@ enum class FillFailure {
     /** Moved, deleted, or PageWright may no longer read it. */
     UNREACHABLE,
 
-    /** Locked with a password, or protected against changes. */
+    /** Protected in a way that needs more than a password. */
     LOCKED,
 
     /** Not a PDF, or too damaged to change. */
@@ -39,6 +39,8 @@ enum class FillFailure {
  * @property values the fields changed so far, by field id. A field set back to how it was drops out.
  * @property placed text, ticks and signatures added to pages.
  * @property canWrite PageWright may save into the file where it is; otherwise only a copy can be saved.
+ * @property ask the file is protected, and waits for its password.
+ * @property locked the file is protected: the changes go into a copy with the same protection.
  * @property signature the signature saved on this phone, if any.
  */
 data class FillState(
@@ -53,6 +55,8 @@ data class FillState(
     val canWrite: Boolean = false,
     val fieldsUnsupported: Boolean = false,
     val digitallySigned: Boolean = false,
+    val ask: PasswordAsk? = null,
+    val locked: Boolean = false,
     val signature: Ink? = null,
     val busy: Boolean = false,
 ) {
@@ -104,6 +108,7 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
         val digest: ByteArray,
         val content: FormContent,
         val images: PageImages,
+        val lock: Lock?,
     ) {
         fun close() {
             images.close()
@@ -115,20 +120,35 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
         if (_state.value.uri == uri) return
         close()
         _state.value = FillState(uri = uri)
+        load(uri)
+    }
+
+    /** Tries [password] on the protected file being opened. */
+    fun unlock(password: String) {
+        val uri = _state.value.uri ?: return
+        val ask = _state.value.ask ?: return
+        _state.update { it.copy(ask = null) }
+        load(uri, password, ask.opens)
+    }
+
+    private fun load(uri: Uri, password: String? = null, opens: String? = null) {
         viewModelScope.launch {
             val details = withContext(Dispatchers.IO) { files.details(uri) }
             _state.update { if (it.uri == uri) it.copy(name = details.name) else it }
-            val opened = withContext(Dispatchers.IO) { openSession(uri) }
+            val opened = withContext(Dispatchers.IO) { openSession(uri, password, opens) }
             if (_state.value.uri != uri) {
                 (opened as? Result.Ready)?.session?.close()
                 return@launch
             }
             when (opened) {
                 is Result.Failed -> _state.update { it.copy(loading = false, failure = opened.failure) }
+                is Result.Locked -> _state.update { it.copy(ask = opened.ask) }
                 is Result.Ready -> {
                     session = opened.session
                     val content = opened.session.content
-                    val canWrite = withContext(Dispatchers.IO) { files.canWrite(uri) }
+                    val locked = opened.session.lock != null
+                    // Saving over a protected file could lose its password for changes, so that one stays as it is.
+                    val canWrite = !locked && withContext(Dispatchers.IO) { files.canWrite(uri) }
                     val signature = withContext(Dispatchers.IO) { signatures.load() }
                     _state.update {
                         it.copy(
@@ -138,6 +158,7 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
                             canWrite = canWrite,
                             fieldsUnsupported = content.fieldsUnsupported,
                             digitallySigned = content.digitallySigned,
+                            locked = locked,
                             signature = signature,
                         )
                     }
@@ -149,9 +170,10 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
     private sealed interface Result {
         data class Ready(val session: Session) : Result
         data class Failed(val failure: FillFailure) : Result
+        data class Locked(val ask: PasswordAsk) : Result
     }
 
-    private fun openSession(uri: Uri): Result {
+    private fun openSession(uri: Uri, password: String?, opens: String?): Result {
         val root = File(pw.cacheDir, "fill")
         // Only one file is open in Fill & sign at a time: anything left from before is finished with.
         root.deleteRecursively()
@@ -174,11 +196,17 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
             return Result.Failed(FillFailure.UNREACHABLE)
         }
         PdfBoxSetup.init(pw)
+        val lock = when (val unlocked = PdfLock.unlock(original, LockedUse.CHANGE, password, opens)) {
+            is Unlocked.Open -> unlocked.lock
+            is Unlocked.NeedsPassword -> return Result.Locked(unlocked.ask).also { dir.deleteRecursively() }
+            Unlocked.Unsupported -> return Result.Failed(FillFailure.LOCKED).also { dir.deleteRecursively() }
+            Unlocked.Unreadable -> return Result.Failed(FillFailure.UNREADABLE).also { dir.deleteRecursively() }
+        }
         return when (val opened = FillFile.open(original)) {
             Opened.Locked -> Result.Failed(FillFailure.LOCKED).also { dir.deleteRecursively() }
             Opened.Unreadable -> Result.Failed(FillFailure.UNREADABLE).also { dir.deleteRecursively() }
             is Opened.Ready -> try {
-                Result.Ready(Session(uri, dir, original, digest, opened.content, PageImages(original, opened.content.pages)))
+                Result.Ready(Session(uri, dir, original, digest, opened.content, PageImages(original, opened.content.pages), lock))
             } catch (_: Exception) {
                 // Android's own PDF code can't draw it.
                 dir.deleteRecursively()
@@ -255,9 +283,18 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
                     mkdirs()
                 }
                 val out = File(outDir, "filled.pdf")
+                // Without its protection a file never leaves the folder that is deleted when Fill & sign closes.
+                val made = if (s.lock == null) out else File(s.dir, "filled.pdf")
                 val placed = state.placed.filter { it !is PlacedText || it.text.isNotBlank() }
-                when (val built = FillFile.build(s.original, out, s.content, state.values, placed, PdfBoxSetup::unicodeFont, flatten)) {
-                    is Built.Ready -> Prepared.Ready(built.file)
+                when (val built = FillFile.build(s.original, made, s.content, state.values, placed, PdfBoxSetup::unicodeFont, flatten)) {
+                    is Built.Ready -> {
+                        val lock = s.lock
+                        when {
+                            lock == null -> Prepared.Ready(built.file)
+                            PdfLock.protect(made, out, lock) -> Prepared.Ready(out)
+                            else -> Prepared.Failed
+                        }.also { if (lock != null) made.delete() }
+                    }
                     is Built.Problems -> Prepared.Problems(built.problems)
                     Built.Failed -> Prepared.Failed
                 }
@@ -269,7 +306,7 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Saves [result] over the file Fill & sign opened, never leaving it damaged. */
     suspend fun replaceOriginal(result: File): SaveOutcome {
-        val s = session ?: return SaveOutcome.NotSaved
+        val s = session?.takeIf { it.lock == null } ?: return SaveOutcome.NotSaved
         _state.update { it.copy(busy = true) }
         try {
             return withContext(Dispatchers.IO + NonCancellable) {

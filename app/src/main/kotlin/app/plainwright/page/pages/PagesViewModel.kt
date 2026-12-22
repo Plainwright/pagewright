@@ -8,7 +8,12 @@ import androidx.lifecycle.viewModelScope
 import app.plainwright.page.PageWrightApp
 import app.plainwright.page.fill.PageGeometry
 import app.plainwright.page.fill.PageImages
+import app.plainwright.page.fill.Lock
+import app.plainwright.page.fill.LockedUse
+import app.plainwright.page.fill.PasswordAsk
 import app.plainwright.page.fill.PdfBoxSetup
+import app.plainwright.page.fill.PdfLock
+import app.plainwright.page.fill.Unlocked
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,15 +31,18 @@ enum class PagesFailure {
     /** Moved, deleted, or PageWright may no longer read it. */
     UNREACHABLE,
 
-    /** Locked with a password, or protected against changes. */
+    /** Protected in a way that needs more than a password. */
     LOCKED,
 
     /** Not a PDF, or too damaged to change. */
     UNREADABLE,
 }
 
-/** A file whose pages are in Organise pages: the one opened, or one merged in. */
-data class PageSource(val name: String, val pages: List<PageGeometry>)
+/** A file whose pages are in Organise pages: the one opened, or one merged in. [locked] if it is protected. */
+data class PageSource(val name: String, val pages: List<PageGeometry>, val locked: Boolean = false)
+
+/** A protected file, [name], that waits for its password: the one opened, or one being merged in. */
+data class PagesAsk(val uri: Uri, val name: String, val merging: Boolean, val ask: PasswordAsk)
 
 /** Something Organise pages says once, in a message at the bottom. */
 sealed interface PagesMessage {
@@ -48,6 +56,7 @@ sealed interface PagesMessage {
  * @property pages the pages as they will be saved, in order.
  * @property selected the pages picked, by [PageRef.id].
  * @property signed the opened file carries a digital signature, which a new PDF made from it can't keep.
+ * @property ask a protected file waits for its password.
  */
 data class PagesState(
     val uri: Uri? = null,
@@ -61,7 +70,14 @@ data class PagesState(
     val canUndo: Boolean = false,
     val busy: Boolean = false,
     val message: PagesMessage? = null,
+    val ask: PagesAsk? = null,
 ) {
+    /** The protected file whose protection the new PDF gets: the first one with a page in it. Null if there is none. */
+    val lockedSource: Int? get() = lockedSource(pages)
+
+    fun lockedSource(pages: List<PageRef>): Int? =
+        sources.indices.firstOrNull { i -> sources[i].locked && pages.any { it.source == i } }
+
     /** Anything moved, turned, deleted or merged in since the file was opened. */
     val changed: Boolean
         get() = pages.size != sources.firstOrNull()?.pages?.size ||
@@ -88,6 +104,7 @@ class PagesViewModel(app: Application) : AndroidViewModel(app) {
     private class Session(val dir: File) {
         val files = mutableListOf<File>()
         val images = mutableListOf<PageImages>()
+        val locks = mutableListOf<Lock?>()
 
         fun close() {
             images.forEach { it.close() }
@@ -99,11 +116,27 @@ class PagesViewModel(app: Application) : AndroidViewModel(app) {
         if (_state.value.uri == uri) return
         close()
         _state.value = PagesState(uri = uri)
+        start(uri)
+    }
+
+    /** Tries [password] on the protected file being opened or merged in. */
+    fun unlock(password: String) {
+        val waiting = _state.value.ask ?: return
+        _state.update { it.copy(ask = null) }
+        if (waiting.merging) merge(waiting.uri, password, waiting.ask.opens) else start(waiting.uri, password, waiting.ask.opens)
+    }
+
+    /** The protected file isn't merged in after all. */
+    fun cancelUnlock() {
+        _state.update { it.copy(ask = null) }
+    }
+
+    private fun start(uri: Uri, password: String? = null, opens: String? = null) {
         viewModelScope.launch {
             val name = withContext(Dispatchers.IO) { pw.files.details(uri).name }
             _state.update { if (it.uri == uri) it.copy(name = name) else it }
             val s = Session(File(File(pw.cacheDir, "pages").apply { deleteRecursively() }, UUID.randomUUID().toString()))
-            val loaded = withContext(Dispatchers.IO) { load(s, uri, name) }
+            val loaded = withContext(Dispatchers.IO) { load(s, uri, name, password, opens) }
             if (_state.value.uri != uri) {
                 s.close()
                 return@launch
@@ -112,6 +145,10 @@ class PagesViewModel(app: Application) : AndroidViewModel(app) {
                 is Loaded.Failed -> {
                     s.close()
                     _state.update { it.copy(loading = false, failure = loaded.failure) }
+                }
+                is Loaded.Locked -> {
+                    s.close()
+                    _state.update { it.copy(ask = PagesAsk(uri, name, merging = false, loaded.ask)) }
                 }
                 is Loaded.Ready -> {
                     session = s
@@ -127,10 +164,11 @@ class PagesViewModel(app: Application) : AndroidViewModel(app) {
     private sealed interface Loaded {
         data class Ready(val source: PageSource, val signed: Boolean) : Loaded
         data class Failed(val failure: PagesFailure) : Loaded
+        data class Locked(val ask: PasswordAsk) : Loaded
     }
 
     /** Copies [uri] into [s] as its next file, checks it, and gets its page pictures ready. */
-    private fun load(s: Session, uri: Uri, name: String): Loaded {
+    private fun load(s: Session, uri: Uri, name: String, password: String?, opens: String?): Loaded {
         val file = File(s.dir, "source-${s.files.size}.pdf")
         try {
             s.dir.mkdirs()
@@ -147,6 +185,12 @@ class PagesViewModel(app: Application) : AndroidViewModel(app) {
             return Loaded.Failed(PagesFailure.UNREACHABLE)
         }
         PdfBoxSetup.init(pw)
+        val lock = when (val unlocked = PdfLock.unlock(file, LockedUse.REUSE, password, opens)) {
+            is Unlocked.Open -> unlocked.lock
+            is Unlocked.NeedsPassword -> return Loaded.Locked(unlocked.ask).also { file.delete() }
+            Unlocked.Unsupported -> return Loaded.Failed(PagesFailure.LOCKED).also { file.delete() }
+            Unlocked.Unreadable -> return Loaded.Failed(PagesFailure.UNREADABLE).also { file.delete() }
+        }
         return when (val opened = PageTools.open(file)) {
             PagesOpened.Locked -> Loaded.Failed(PagesFailure.LOCKED).also { file.delete() }
             PagesOpened.Unreadable -> Loaded.Failed(PagesFailure.UNREADABLE).also { file.delete() }
@@ -154,7 +198,8 @@ class PagesViewModel(app: Application) : AndroidViewModel(app) {
                 val images = PageImages(file, opened.pages)
                 s.files += file
                 s.images += images
-                Loaded.Ready(PageSource(name, opened.pages), opened.signed)
+                s.locks += lock
+                Loaded.Ready(PageSource(name, opened.pages, locked = lock != null), opened.signed)
             } catch (_: Exception) {
                 // Android's own PDF code can't draw it.
                 file.delete()
@@ -180,19 +225,22 @@ class PagesViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun pageImage(page: PageRef, widthPx: Int): Bitmap? = session?.images?.getOrNull(page.source)?.page(page.index, widthPx)
 
     /** Adds every page of the PDF at [uri] after the last page. */
-    fun merge(uri: Uri) {
+    fun merge(uri: Uri) = merge(uri, null, null)
+
+    private fun merge(uri: Uri, password: String?, opens: String?) {
         val s = session ?: return
         val opened = _state.value.uri
         _state.update { it.copy(busy = true) }
         viewModelScope.launch {
             val name = withContext(Dispatchers.IO) { pw.files.details(uri).name }
-            val loaded = withContext(Dispatchers.IO) { load(s, uri, name) }
+            val loaded = withContext(Dispatchers.IO) { load(s, uri, name, password, opens) }
             if (_state.value.uri != opened || session !== s) {
                 // Organise pages closed meanwhile, and the private copies with it.
                 if (loaded is Loaded.Ready) s.images.lastOrNull()?.close()
                 return@launch
             }
             when (loaded) {
+                is Loaded.Locked -> _state.update { it.copy(busy = false, ask = PagesAsk(uri, name, merging = true, loaded.ask)) }
                 is Loaded.Failed -> _state.update { it.copy(busy = false, message = PagesMessage.CantMerge(name, loaded.failure)) }
                 is Loaded.Ready -> {
                     val source = _state.value.sources.size
@@ -300,6 +348,7 @@ class PagesViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun prepare(pages: List<PageRef>): File? {
         val s = session ?: return null
         val files = s.files.toList()
+        val lock = _state.value.lockedSource(pages)?.let { s.locks[it] }
         _state.update { it.copy(busy = true) }
         try {
             return withContext(Dispatchers.IO + NonCancellable) {
@@ -308,7 +357,12 @@ class PagesViewModel(app: Application) : AndroidViewModel(app) {
                     mkdirs()
                 }
                 val out = File(dir, "organised.pdf")
-                if (PageTools.build(files, pages, out)) out else null
+                if (lock == null) return@withContext if (PageTools.build(files, pages, out)) out else null
+                // Without its protection a file never leaves the folder that is deleted when Organise pages closes.
+                val made = File(s.dir, "organised.pdf")
+                val ok = PageTools.build(files, pages, made) && PdfLock.protect(made, out, lock)
+                made.delete()
+                if (ok) out else null
             }
         } finally {
             _state.update { it.copy(busy = false) }

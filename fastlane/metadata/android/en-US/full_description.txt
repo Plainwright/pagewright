@@ -6,6 +6,7 @@ What it does:
 * Recent and Starred files, with first-page pictures and where you left off
 * Fill & sign: fill in forms, type text and put ticks anywhere on a page, and sign with a signature you draw once
 * Organise pages: merge PDFs, extract pages as a new PDF, and reorder, rotate and delete pages
+* Password-protected PDFs: type the password once per tool, and what you save stays protected
 * Save into the file or as a copy, without ever damaging the original, and share PDFs to other apps
 * A Recent PDFs widget for the home screen
 

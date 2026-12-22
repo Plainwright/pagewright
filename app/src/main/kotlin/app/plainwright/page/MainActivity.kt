@@ -66,6 +66,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        (application as PageWrightApp).leftoversDeleted
         HomeScreenLinks.keepInSync(application as PageWrightApp)
         if (savedInstanceState == null) incoming = Requests.from(intent)
         setContent {
