@@ -3,7 +3,7 @@
 Everything added, changed or removed in PageWright, newest first.
 Versions follow major.minor.patch. 1.0.0 will be the first public release, as part of Plainwright 1.0.
 
-## [0.2.0] - 2026-12-18
+## [0.2.0] - 2026-12-22
 
 Organise pages: merge PDFs, extract pages, and reorder, rotate and delete pages.
 
