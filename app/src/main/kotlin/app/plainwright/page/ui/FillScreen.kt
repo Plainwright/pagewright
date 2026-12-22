@@ -1,5 +1,21 @@
 package app.plainwright.page.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.BorderColor
+import androidx.compose.material.icons.outlined.Draw
+import androidx.compose.material.icons.outlined.StickyNote2
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -100,6 +116,11 @@ import app.plainwright.page.fill.FormField
 import app.plainwright.page.fill.Ink
 import app.plainwright.page.fill.Marks
 import app.plainwright.page.fill.Placed
+import app.plainwright.page.fill.MarkerColors
+import app.plainwright.page.fill.PenColors
+import app.plainwright.page.fill.PlacedDrawing
+import app.plainwright.page.fill.PlacedHighlight
+import app.plainwright.page.fill.PlacedNote
 import app.plainwright.page.fill.PlacedSignature
 import app.plainwright.page.fill.PlacedText
 import app.plainwright.page.fill.PlacedTick
@@ -107,6 +128,7 @@ import app.plainwright.page.fill.Prepared
 import app.plainwright.page.fill.SaveOutcome
 import app.plainwright.page.fill.TextLayout
 import app.plainwright.page.fill.Widget
+import app.plainwright.page.fill.Written
 import app.plainwright.page.fill.filledCopyName
 import app.plainwright.page.fill.keepOnPage
 import app.plainwright.page.fill.nearestTo
@@ -115,7 +137,10 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /** The tool waiting for a tap on a page. */
-enum class FillTool { NONE, TEXT, TICK, SIGNATURE }
+enum class FillTool { NONE, HIGHLIGHT, DRAW, NOTE, TEXT, TICK, SIGNATURE }
+
+/** The highlighter and the pen stay in hand for mark after mark, until Done. */
+private val FillTool.stays: Boolean get() = this == FillTool.HIGHLIGHT || this == FillTool.DRAW
 
 /** What the text box at the bottom is typing into: a form field, or text placed on a page. */
 private sealed interface Editing {
@@ -167,6 +192,8 @@ fun FillScreen(
     val listState = rememberLazyListState()
 
     var tool by rememberSaveable { mutableStateOf(FillTool.NONE) }
+    var markerColor by rememberSaveable { mutableIntStateOf(MarkerColors.all.first()) }
+    var penColor by rememberSaveable { mutableIntStateOf(PenColors.all.first()) }
     var selected by remember { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf<Editing?>(null) }
     var reveal by remember { mutableStateOf<Widget?>(null) }
@@ -211,8 +238,8 @@ fun FillScreen(
 
     fun finishEditing() {
         val item = (editing as? Editing.Item)?.let { e -> state.placed.firstOrNull { it.id == e.id } }
-        if (item is PlacedText && item.text.isBlank()) {
-            vm.remove(item.id)
+        if (item is Written && item.text.isBlank()) {
+            vm.discard(item.id)
             selected = null
         }
         editing = null
@@ -279,7 +306,15 @@ fun FillScreen(
                 val (px, py) = keepOnPage(x - width / 2, y - height / 2, width, height, geometry)
                 selected = vm.place { PlacedSignature(it, page, px, py, width, ink) }
             }
-            FillTool.NONE -> return
+            FillTool.NOTE -> {
+                val empty = PlacedNote(0, page, x, y, "")
+                val (px, py) = keepOnPage(x, y, empty.box.width, empty.box.height, geometry)
+                val id = vm.place { empty.copy(id = it, x = px, y = py) }
+                selected = id
+                editing = Editing.Item(id)
+            }
+            // These mark by drawing over the page, not by a tap on it.
+            FillTool.HIGHLIGHT, FillTool.DRAW, FillTool.NONE -> return
         }
         tool = FillTool.NONE
     }
@@ -291,12 +326,12 @@ fun FillScreen(
             return
         }
         // Things placed on the page sit above the form's fields; the last placed is on top.
-        val item = nearestTo(state.placed.filter { it.page == page }.asReversed(), x, y, slop) { it.box }
+        val item = state.placed.filter { it.page == page && it.distanceTo(x, y) <= slop }.asReversed().minByOrNull { it.distanceTo(x, y) }
         if (item != null) {
             val wasSelected = selected == item.id
             finishEditing()
             selected = item.id
-            if (wasSelected && item is PlacedText) editing = Editing.Item(item.id)
+            if (wasSelected && item is Written) editing = Editing.Item(item.id)
             return
         }
         val hit = nearestTo(state.widgetsByPage[page].orEmpty(), x, y, slop) { it.second.box }
@@ -320,7 +355,7 @@ fun FillScreen(
 
     // A copy is usually sent on or kept as the finished form: its answers become part of the page, so every PDF app
     // (and PageWright itself on Android 14 and older) shows them.
-    fun saveCopy() = prepareThen(flatten = true) { file -> saveAs(file.path, filledCopyName(state.name, state.signedOnly), rescue = false) }
+    fun saveCopy() = prepareThen(flatten = true) { file -> saveAs(file.path, filledCopyName(state.name, state.signedOnly, state.markedOnly), rescue = false) }
 
     fun saveInto() = prepareThen { file ->
         scope.launch {
@@ -386,6 +421,16 @@ fun FillScreen(
                     },
                     actions = {
                         if (!state.loading && state.failure == null) {
+                            IconButton(
+                                onClick = {
+                                    finishEditing()
+                                    selected = null
+                                    vm.undo()
+                                },
+                                enabled = state.canUndo && !state.busy,
+                            ) {
+                                Icon(Icons.AutoMirrored.Outlined.Undo, contentDescription = stringResource(R.string.undo_last))
+                            }
                             TextButton(onClick = ::requestSave, enabled = state.changed && !state.busy) {
                                 Text(stringResource(R.string.save))
                             }
@@ -412,7 +457,7 @@ fun FillScreen(
                                 onText = { text ->
                                     when (edit) {
                                         is Editing.Field -> state.fields.firstOrNull { it.id == edit.id }?.let { vm.setValue(it, FieldValue.Text(text)) }
-                                        is Editing.Item -> vm.update(edit.id) { (it as? PlacedText)?.copy(text = text) ?: it }
+                                        is Editing.Item -> vm.update(edit.id) { (it as? Written)?.withText(text) ?: it }
                                     }
                                 },
                                 onGo = { field ->
@@ -433,6 +478,8 @@ fun FillScreen(
                             )
                             else -> ToolBar(
                                 tool = tool,
+                                color = if (tool == FillTool.HIGHLIGHT) markerColor else penColor,
+                                onColor = { if (tool == FillTool.HIGHLIGHT) markerColor = it else penColor = it },
                                 onTool = { picked ->
                                     tool = when {
                                         picked == tool -> FillTool.NONE
@@ -485,6 +532,13 @@ fun FillScreen(
                             item.copy(width = (item.width + dx).coerceIn(MIN_SIGNATURE, geometry.width - item.x))
                         }
                     },
+                    marking = if (!tool.stays) null else Marking(
+                        highlighter = tool == FillTool.HIGHLIGHT,
+                        rgb = if (tool == FillTool.HIGHLIGHT) markerColor else penColor,
+                        words = vm::words,
+                        onHighlight = { page, boxes -> vm.place { PlacedHighlight(it, page, boxes, markerColor) } },
+                        onLine = { page, points -> vm.place { PlacedDrawing.of(it, page, points, penColor) } },
+                    ),
                     contentPadding = PaddingValues(vertical = 12.dp),
                 )
             }
@@ -578,16 +632,20 @@ private fun resized(item: Placed, up: Boolean, state: FillState): Placed {
         is PlacedText -> item.copy(size = TextLayout.step(item.size, up))
         is PlacedTick -> item.copy(size = TextLayout.step(item.size, up).coerceAtLeast(8f))
         is PlacedSignature -> item.copy(width = (item.width * if (up) 1.15f else 1 / 1.15f).coerceIn(MIN_SIGNATURE, geometry.width - item.x))
+        is PlacedHighlight, is PlacedDrawing, is PlacedNote -> item
     }
 }
 
 @Composable
-private fun ToolBar(tool: FillTool, onTool: (FillTool) -> Unit) {
+private fun ToolBar(tool: FillTool, color: Int, onColor: (Int) -> Unit, onTool: (FillTool) -> Unit) {
     if (tool != FillTool.NONE) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(
                     when (tool) {
+                        FillTool.HIGHLIGHT -> R.string.hint_highlight
+                        FillTool.DRAW -> R.string.hint_draw
+                        FillTool.NOTE -> R.string.hint_note
                         FillTool.TEXT -> R.string.hint_text
                         FillTool.TICK -> R.string.hint_tick
                         else -> R.string.hint_signature
@@ -596,14 +654,56 @@ private fun ToolBar(tool: FillTool, onTool: (FillTool) -> Unit) {
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            TextButton(onClick = { onTool(FillTool.NONE) }) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = { onTool(FillTool.NONE) }) {
+                Text(stringResource(if (tool.stays) R.string.done else R.string.cancel))
+            }
         }
     }
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-        BarButton(Icons.Outlined.TextFields, stringResource(R.string.tool_text), selected = tool == FillTool.TEXT) { onTool(FillTool.TEXT) }
-        BarButton(Icons.Outlined.Check, stringResource(R.string.tool_tick), selected = tool == FillTool.TICK) { onTool(FillTool.TICK) }
-        BarButton(Icons.Outlined.Gesture, stringResource(R.string.tool_signature), selected = tool == FillTool.SIGNATURE) {
-            onTool(FillTool.SIGNATURE)
+    if (tool.stays) {
+        val names = if (tool == FillTool.HIGHLIGHT) {
+            listOf(R.string.color_yellow, R.string.color_green, R.string.color_pink, R.string.color_blue)
+        } else {
+            listOf(R.string.color_black, R.string.color_red, R.string.color_blue, R.string.color_green)
+        }
+        Row(Modifier.padding(horizontal = 8.dp).selectableGroup()) {
+            (if (tool == FillTool.HIGHLIGHT) MarkerColors.all else PenColors.all).forEachIndexed { i, rgb ->
+                val name = stringResource(names[i])
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .selectable(selected = rgb == color, role = Role.RadioButton) { onColor(rgb) }
+                        .semantics { contentDescription = name },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .size(if (rgb == color) 34.dp else 26.dp)
+                            .background(solid(rgb), CircleShape)
+                            .border(
+                                if (rgb == color) 3.dp else 1.dp,
+                                if (rgb == color) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                CircleShape,
+                            ),
+                    )
+                }
+            }
+        }
+    }
+    val tools = listOf(
+        Triple(FillTool.HIGHLIGHT, Icons.Outlined.BorderColor, R.string.tool_highlight),
+        Triple(FillTool.DRAW, Icons.Outlined.Draw, R.string.tool_draw),
+        Triple(FillTool.NOTE, Icons.Outlined.StickyNote2, R.string.tool_note),
+        Triple(FillTool.TEXT, Icons.Outlined.TextFields, R.string.tool_text),
+        Triple(FillTool.TICK, Icons.Outlined.Check, R.string.tool_tick),
+        Triple(FillTool.SIGNATURE, Icons.Outlined.Gesture, R.string.tool_signature),
+    )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Side by side when they fit; on a narrow phone, or with large text, the row scrolls sideways.
+        val each = maxOf(maxWidth / tools.size, 62.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp)) {
+            tools.forEach { (which, icon, label) ->
+                BarButton(icon, stringResource(label), selected = tool == which, modifier = Modifier.width(each), tight = true) { onTool(which) }
+            }
         }
     }
 }
@@ -611,15 +711,23 @@ private fun ToolBar(tool: FillTool, onTool: (FillTool) -> Unit) {
 @Composable
 private fun ItemBar(item: Placed, onEdit: () -> Unit, onSize: (up: Boolean) -> Unit, onDelete: () -> Unit, onDone: () -> Unit) {
     Text(
-        stringResource(if (item is PlacedSignature) R.string.hint_move_resize else R.string.hint_move),
+        stringResource(
+            when (item) {
+                is PlacedSignature -> R.string.hint_move_resize
+                is PlacedHighlight -> R.string.hint_highlighted
+                else -> R.string.hint_move
+            },
+        ),
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-        if (item is PlacedText) BarButton(Icons.Outlined.Edit, stringResource(R.string.edit_text), onClick = onEdit)
-        BarButton(Icons.Outlined.Remove, stringResource(R.string.smaller)) { onSize(false) }
-        BarButton(Icons.Outlined.Add, stringResource(R.string.bigger)) { onSize(true) }
+        if (item is Written) BarButton(Icons.Outlined.Edit, stringResource(R.string.edit_text), onClick = onEdit)
+        if (item is PlacedText || item is PlacedTick || item is PlacedSignature) {
+            BarButton(Icons.Outlined.Remove, stringResource(R.string.smaller)) { onSize(false) }
+            BarButton(Icons.Outlined.Add, stringResource(R.string.bigger)) { onSize(true) }
+        }
         BarButton(Icons.Outlined.Delete, stringResource(R.string.delete), onClick = onDelete)
         BarButton(Icons.Outlined.Check, stringResource(R.string.done), onClick = onDone)
     }
@@ -631,15 +739,18 @@ private fun BarButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     selected: Boolean = false,
+    modifier: Modifier = Modifier,
+    /** Less room at the sides, where many sit in a row. */
+    tight: Boolean = false,
     onClick: () -> Unit,
 ) {
     val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
     Column(
-        Modifier
+        modifier
             .heightIn(min = 56.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = if (tight) 1.dp else 12.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -649,7 +760,7 @@ private fun BarButton(
         ) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).size(24.dp))
         }
-        Text(label, style = MaterialTheme.typography.labelMedium, color = tint, modifier = Modifier.padding(top = 2.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -666,7 +777,7 @@ private fun EditBar(
     onDone: () -> Unit,
 ) {
     val field = (editing as? Editing.Field)?.let { e -> state.fields.firstOrNull { it.id == e.id } }
-    val item = (editing as? Editing.Item)?.let { e -> state.placed.firstOrNull { it.id == e.id } as? PlacedText }
+    val item = (editing as? Editing.Item)?.let { e -> state.placed.firstOrNull { it.id == e.id } as? Written }
     val kind = field?.kind as? FieldKind.Text
     val current = when {
         field != null -> (state.valueOf(field) as? FieldValue.Text)?.text.orEmpty()

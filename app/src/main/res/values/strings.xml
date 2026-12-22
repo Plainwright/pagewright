@@ -64,11 +64,25 @@
     <string name="copy_failed">Couldn\'t save the copy. Try another folder.</string>
 
     <!-- Fill & sign -->
-    <string name="fill_sign">Fill &amp; sign</string>
+    <string name="fill_sign">Edit &amp; sign</string>
     <string name="close">Close</string>
     <string name="save">Save</string>
     <string name="delete">Delete</string>
     <string name="clear">Clear</string>
+    <string name="tool_highlight">Highlight</string>
+    <string name="tool_draw">Draw</string>
+    <string name="tool_note">Note</string>
+    <string name="hint_highlight">Draw a finger over the words. Two fingers scroll.</string>
+    <string name="hint_draw">Draw with a finger. Two fingers scroll.</string>
+    <string name="hint_note">Tap where the note goes</string>
+    <string name="hint_highlighted">Highlighted. Delete takes the colour off.</string>
+    <string name="undo_last">Undo the last mark</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_black">Black</string>
+    <string name="color_red">Red</string>
     <string name="tool_text">Text</string>
     <string name="tool_tick">Tick</string>
     <string name="tool_signature">Signature</string>
@@ -90,7 +104,7 @@
     <string name="field_text_empty">%1$s: empty</string>
     <string name="field_choice_empty">%1$s: nothing chosen</string>
     <string name="field_signature">%1$s: sign here</string>
-    <string name="no_fields">This PDF has no fields to fill in. Use Text, Tick and Signature below to write on it.</string>
+    <string name="no_fields">This PDF has no fields to fill in. Use the tools below to write on it.</string>
     <string name="fields_unsupported">This form was made for other apps, so its fields can\'t be filled in here. You can still add text, ticks and your signature.</string>
     <string name="type_your_own">Or type your own</string>
     <string name="fill_locked">This PDF is protected in a way PageWright can\'t unlock, such as with a certificate, so it can\'t be filled in or signed here.</string>

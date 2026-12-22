@@ -3,6 +3,30 @@
 Everything added, changed or removed in PageWright, newest first.
 Versions follow major.minor.patch. 1.0.0 will be the first public release, as part of Plainwright 1.0.
 
+## [0.3.0] - 2026-12-22
+
+Mark up a PDF: highlight, draw and add notes.
+
+### Added
+- **Highlight**, **Draw** and **Note** in the bar at the bottom, next to Text, Tick and Signature. The button that opens it
+  is now called Edit & sign.
+- Highlight: draw a finger over the words and whole words are marked, line by line, in yellow, green, pink or blue. The
+  words stay readable, and can still be searched and copied. On a scan without text it marks a straight band.
+- Draw: write or draw with a finger, in black, red, blue or green. While you highlight or draw, two fingers scroll.
+- Note: tap a page and type; your words show on a yellow note. Drag it to move it.
+- Undo, at the top, takes back the last thing you added or deleted, one step at a time. Tap a mark to delete it.
+- A copy with only highlights, lines and notes is named "(marked)".
+
+### Good to know
+- Marks become part of the page when you save, so every PDF app shows them, on every Android version. They can't be taken
+  off again after that, so save a copy if you want to keep the page clean.
+
+### Development
+- 6 new unit tests, with pages turned each way and cropped.
+
+### Permissions
+- None, as in 0.2.1. Still no internet access.
+
 ## [0.2.1] - 2026-12-22
 
 Password-protected PDFs can be filled in, signed and organised.

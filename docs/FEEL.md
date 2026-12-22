@@ -246,5 +246,7 @@ Acrobat has all of these. PageWright removes them on purpose:
   saved as a new PDF. No change to permissions.
 - **0.2.1:** Fill & sign, Organise pages and Merge ask for a protected PDF's password, and what they save is protected
   the same way. No change to permissions.
-- **Later:** bottom bar with Files and Tools, Add comment (highlight, draw, notes), night mode, compress, photos to
+- **0.3.0:** highlight, draw and notes, next to Text, Tick and Signature, with Undo. The button is called Edit & sign now. No
+  change to permissions.
+- **Later:** bottom bar with Files and Tools, night mode, compress, photos to
   PDF, print.
