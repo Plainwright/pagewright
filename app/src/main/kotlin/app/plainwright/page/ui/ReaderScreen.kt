@@ -19,13 +19,17 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Compress
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Numbers
 import androidx.compose.material.icons.outlined.PostAdd
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
@@ -36,6 +40,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -80,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.compose.AndroidFragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.plainwright.page.R
+import app.plainwright.page.make.MakeViewModel
 import app.plainwright.page.model.pageIndexFromInput
 import app.plainwright.page.reader.ReaderFragment
 import kotlin.math.roundToInt
@@ -90,8 +96,8 @@ enum class ReaderNotice { SAVED_INTO, SAVED_INTO_FIELDS_HIDDEN, SAVED_COPY }
 
 /**
  * One PDF: the top bar (back, file name, search, ⋯) over Google's PDF viewer, and the round Fill & sign button at the
- * bottom right. ⋯ has Fill & sign, Organise pages, Merge with another PDF, Go to page, Share, Save a copy, Add to starred
- * and File info.
+ * bottom right. ⋯ has Fill & sign, Organise pages, Merge with another PDF, Make it smaller, Night mode, Go to page, Share,
+ * Print, Save a copy, Add to starred and File info.
  *
  * [onBack] is the ← in the top bar, which goes to Recent files. The phone's Back does the same, unless
  * [onBackToSender] is given: a file another app handed over ("Open with") goes back to that app.
@@ -102,10 +108,13 @@ enum class ReaderNotice { SAVED_INTO, SAVED_INTO_FIELDS_HIDDEN, SAVED_COPY }
 fun ReaderScreen(
     uri: Uri,
     vm: ReaderViewModel,
+    make: MakeViewModel,
     onBack: () -> Unit,
     onFillSign: () -> Unit,
     onOrganise: () -> Unit,
     onMerge: () -> Unit,
+    /** A new PDF made from this one was saved. */
+    onMade: (Uri) -> Unit,
     onBackToSender: (() -> Unit)? = null,
     notice: ReaderNotice? = null,
     onNoticeShown: () -> Unit = {},
@@ -117,6 +126,9 @@ fun ReaderScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var showInfo by rememberSaveable { mutableStateOf(false) }
     var showGoTo by rememberSaveable { mutableStateOf(false) }
+    var showShrink by rememberSaveable { mutableStateOf(false) }
+    val night by vm.night.collectAsStateWithLifecycle()
+    LaunchedEffect(fragment, night) { fragment?.night = night }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val res = LocalResources.current
@@ -232,6 +244,20 @@ fun ReaderScreen(
                                     onClick = { pick(onMerge) },
                                 )
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.make_smaller)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Compress, contentDescription = null) },
+                                    enabled = state.error == null,
+                                    onClick = { pick { showShrink = true } },
+                                )
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.night_mode)) },
+                                    leadingIcon = { Icon(Icons.Outlined.DarkMode, contentDescription = null) },
+                                    trailingIcon = if (!night) null else { { Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.on)) } },
+                                    enabled = state.error == null,
+                                    onClick = { pick { vm.setNight(!night) } },
+                                )
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.go_to_page)) },
                                     leadingIcon = { Icon(Icons.Outlined.Numbers, contentDescription = null) },
                                     enabled = state.error == null && (state.pageCount ?: 0) > 1,
@@ -242,6 +268,12 @@ fun ReaderScreen(
                                     leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
                                     enabled = state.error == null,
                                     onClick = { pick { shareFile(context, uri, state.name) } },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.print)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Print, contentDescription = null) },
+                                    enabled = state.error == null,
+                                    onClick = { pick { make.print(uri, state.name) } },
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.save_copy)) },
@@ -286,6 +318,13 @@ fun ReaderScreen(
         }
     }
 
+    MakeHost(make, snackbar, onSaved = onMade)
+    if (showShrink) {
+        ShrinkDialog(
+            onPick = { showShrink = false; make.shrink(uri, state.name, it) },
+            onDismiss = { showShrink = false },
+        )
+    }
     if (showInfo) {
         FileInfoDialog(state.name, state.size, state.pageCount, onDismiss = { showInfo = false })
     }

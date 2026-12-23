@@ -4,7 +4,7 @@
 
 A free, open-source PDF reader and editor for Android, part of [Plainwright](https://plainwright.app): everyday apps with no ads, no paywalls and no account.
 
-> **Status: in development, version 0.3.0, a test release.** Signed APKs are on the [Releases](https://github.com/Plainwright/pagewright/releases) page. Opening, reading and searching PDFs, Recent and Starred files, Go to page, sharing PDFs in and out, Save a copy, the Recent PDFs home-screen widget, Edit & sign (highlight, draw, add notes, fill in forms, type on any page, sign with a signature you draw once) and Organise pages (merge PDFs, extract pages, and reorder, rotate and delete pages) work, also on PDFs protected with a password. The features below are the plan for Plainwright 1.0 and may change before release.
+> **Status: in development, version 0.4.0, a test release.** Signed APKs are on the [Releases](https://github.com/Plainwright/pagewright/releases) page. Opening, reading and searching PDFs, Recent and Starred files, Go to page, sharing PDFs in and out, Save a copy, the Recent PDFs home-screen widget, Edit & sign (highlight, draw, add notes, fill in forms, type on any page, sign with a signature you draw once) and Organise pages (merge PDFs, extract pages, and reorder, rotate and delete pages) work, also on PDFs protected with a password. So do turning photos into a PDF, making a PDF smaller, night mode and printing. The features below are the plan for Plainwright 1.0 and may change before release.
 > To hear when it's out, join the list at [plainwright.app](https://plainwright.app/#join).
 
 PageWright opens any PDF and lets you read it, mark it up, fill it in and sign it. It also merges, splits and reorders pages. Everything you add is saved inside the PDF, so other PDF apps see it too.
@@ -27,6 +27,7 @@ PageWright should feel familiar to anyone coming from Adobe Acrobat Reader or Xo
 - Sign with a signature you draw once
 - Merge, split, reorder, rotate and delete pages
 - Turn photos into a PDF
+- Make a PDF smaller, and print
 - Open password-protected files
 
 ## Permissions (planned for 1.0)

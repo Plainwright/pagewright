@@ -22,6 +22,7 @@ import app.plainwright.common.about.AboutPlainwrightScreen
 import app.plainwright.common.theme.PlainwrightTheme
 import app.plainwright.page.data.RecentFile
 import app.plainwright.page.fill.FillViewModel
+import app.plainwright.page.make.MakeViewModel
 import app.plainwright.page.pages.PagesViewModel
 import app.plainwright.page.ui.FillScreen
 import app.plainwright.page.ui.HomeViewModel
@@ -75,6 +76,7 @@ class MainActivity : FragmentActivity() {
                 val reader: ReaderViewModel = viewModel()
                 val fill: FillViewModel = viewModel()
                 val pages: PagesViewModel = viewModel()
+                val make: MakeViewModel = viewModel()
                 var route by rememberSaveable { mutableStateOf(Routes.HOME) }
                 var notice by rememberSaveable { mutableStateOf<ReaderNotice?>(null) }
                 // True while the reader shows a file another app handed over: the phone's Back returns to that app.
@@ -95,6 +97,13 @@ class MainActivity : FragmentActivity() {
 
                 val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
                     if (uri != null) home.open(uri, keepAccess = true) { read(it, fromOtherApp = false) }
+                }
+
+                /** Opens a new PDF just saved, of photos or a smaller copy. */
+                fun openMade(made: Uri) {
+                    reader.close()
+                    notice = ReaderNotice.SAVED_COPY
+                    home.open(made, keepAccess = true) { read(it, fromOtherApp = false) }
                 }
 
                 val request = incoming
@@ -126,6 +135,8 @@ class MainActivity : FragmentActivity() {
                     readerUri != null -> ReaderScreen(
                         uri = readerUri,
                         vm = reader,
+                        make = make,
+                        onMade = ::openMade,
                         onBack = {
                             handedOver = false
                             route = Routes.HOME
@@ -183,6 +194,8 @@ class MainActivity : FragmentActivity() {
                     }
                     else -> RecentFilesScreen(
                         vm = home,
+                        make = make,
+                        onMade = ::openMade,
                         onOpenFile = { picker.launch(arrayOf(PDF)) },
                         onOpen = { file -> home.reopen(file, then = { read(it, fromOtherApp = false) }, missing = { missing = it }) },
                         missing = missing,

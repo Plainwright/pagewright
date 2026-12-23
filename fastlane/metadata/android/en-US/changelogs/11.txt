@@ -1,0 +1,5 @@
+New in 0.4.0:
+* Photos to PDF
+* Make a PDF smaller
+* Night mode
+* Print
