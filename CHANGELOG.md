@@ -3,6 +3,29 @@
 Everything added, changed or removed in PageWright, newest first.
 Versions follow major.minor.patch. 1.0.0 will be the first public release, as part of Plainwright 1.0.
 
+## [0.4.0] - 2026-12-23
+
+Photos to PDF, smaller PDFs, night mode, and printing.
+
+### Added
+- **Photos to PDF**, at the top of the home screen: pick photos and get one PDF, a page each, on A4 or US Letter paper or in the
+  shape of the photo. Move or turn the pages afterwards with Organise pages.
+- **Make it smaller**, in a PDF's ⋮: saves a copy with smaller pictures, for email or a site with a size limit, and says how big it
+  was and is. The text stays sharp, and your file stays as it is.
+- **Night mode**, in ⋮: light words on a dark page, with colours keeping their hue. It only changes how pages look on the screen.
+- **Print**, in ⋮, through Android's own print screen.
+
+### Good to know
+- Make it smaller helps most with scans and brochures. A PDF that is mostly text is already small, and PageWright says so.
+- PDFs that need a password to open can't be made smaller or printed yet.
+
+### Development
+- 6 new unit tests.
+
+### Permissions
+- None, as in 0.3.0. Still no internet access. Photos come through Android's own photo picker, which hands over only the ones
+  you pick.
+
 ## [0.3.0] - 2026-12-23
 
 Mark up a PDF: highlight, draw and add notes.

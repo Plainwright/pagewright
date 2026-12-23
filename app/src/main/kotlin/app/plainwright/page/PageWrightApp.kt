@@ -4,6 +4,7 @@ import android.app.Application
 import app.plainwright.page.data.PageDatabase
 import app.plainwright.page.data.PdfFiles
 import app.plainwright.page.data.Thumbnails
+import app.plainwright.page.make.MakeViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,12 +20,12 @@ class PageWrightApp : Application() {
     val thumbnails: Thumbnails by lazy { Thumbnails(this) }
 
     /**
-     * Deletes the private copies Fill & sign and Organise pages were working on if Android stopped PageWright in the
+     * Deletes the private copies Fill & sign, Organise pages and Make it smaller were working on if Android stopped PageWright in the
      * middle: they can hold a password-protected PDF with its protection off. Done once, when the first window of this
      * run opens, so it can't touch a file that is open now.
      */
     val leftoversDeleted: Unit by lazy {
-        listOf("fill", "pages").forEach { File(cacheDir, it).deleteRecursively() }
+        listOf("fill", "pages", MakeViewModel.WORK).forEach { File(cacheDir, it).deleteRecursively() }
     }
 
     /** For saves that must finish even when the screen that started them has just closed. */

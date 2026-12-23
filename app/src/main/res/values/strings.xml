@@ -166,6 +166,40 @@
     <string name="signature_deleted">Signature deleted</string>
 
     <!-- Organise pages: merge, extract, reorder, rotate and delete pages -->
+    <string name="photos_to_pdf">Photos to PDF</string>
+    <plurals name="photos_picked">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <string name="photos_paper">One page for each photo, in the order you picked them. You can move pages afterwards with Organise pages.</string>
+    <string name="paper_a4">A4 paper</string>
+    <string name="paper_letter">US Letter paper</string>
+    <string name="paper_photo">Same shape as the photo</string>
+    <string name="make_pdf">Make PDF</string>
+    <string name="photos_progress">Photo %1$d of %2$d</string>
+    <plurals name="photos_left_out">
+        <item quantity="one">%d photo couldn\'t be read and is left out. The others are in the PDF.</item>
+        <item quantity="other">%d photos couldn\'t be read and are left out. The others are in the PDF.</item>
+    </plurals>
+    <string name="photos_unreadable">PageWright couldn\'t read those photos.</string>
+    <string name="working">Working on it…</string>
+    <string name="make_smaller">Make it smaller</string>
+    <string name="shrink_body">Makes a copy with smaller pictures. The text stays sharp, and your file stays as it is.</string>
+    <string name="shrink_good">Good quality</string>
+    <string name="shrink_good_hint">Looks the same on a screen, and prints well</string>
+    <string name="shrink_smallest">Smallest</string>
+    <string name="shrink_smallest_hint">For email and size limits; photos get softer</string>
+    <string name="make_copy">Make a copy</string>
+    <string name="shrink_done_title">The smaller copy is ready</string>
+    <!-- "It was 12 MB and is now 3.1 MB." -->
+    <string name="shrink_done_body">It was %1$s and is now %2$s.</string>
+    <string name="shrink_already_small">This PDF is already about as small as it gets.</string>
+    <string name="shrink_locked">This PDF is protected with a password, so PageWright can\'t make a smaller copy of it yet.</string>
+    <string name="night_mode">Night mode</string>
+    <string name="on">On</string>
+    <string name="print">Print</string>
+    <string name="cant_print">This phone can\'t print.</string>
+    <string name="cant_print_locked">Android can\'t print this PDF. It may be protected with a password.</string>
     <string name="organise_pages">Organise pages</string>
     <string name="merge_pdf">Merge with another PDF</string>
     <string name="tool_merge">Merge</string>

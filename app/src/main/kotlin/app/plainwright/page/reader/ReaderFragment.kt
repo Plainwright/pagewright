@@ -1,10 +1,13 @@
 package app.plainwright.page.reader
 
 import android.annotation.SuppressLint
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.graphics.RectF
 import android.net.Uri
 import android.os.Bundle
 import android.util.SparseArray
+import android.view.View
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.pdf.ExperimentalPdfApi
@@ -38,6 +41,19 @@ class ReaderFragment : PdfViewerFragment() {
      */
     private var pages: PdfView? = null
 
+    /**
+     * Night mode: the pages in light grey on near black. Only how they are drawn changes; the file and what is printed or
+     * shared stay as they are.
+     */
+    var night = false
+        set(value) {
+            field = value
+            pages?.showNight(value)
+        }
+
+    private fun View.showNight(on: Boolean) =
+        setLayerType(if (on) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE, if (on) NIGHT_PAINT else null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Turned around or brought back: the viewer restores its own position.
@@ -49,6 +65,7 @@ class ReaderFragment : PdfViewerFragment() {
     override fun onPdfViewCreated(pdfView: PdfView) {
         super.onPdfViewCreated(pdfView)
         pages = pdfView
+        pdfView.showNight(night)
         pdfView.addOnViewportChangedListener(object : PdfView.OnViewportChangedListener {
             override fun onViewportChanged(
                 firstVisiblePage: Int,
@@ -123,4 +140,23 @@ class ReaderFragment : PdfViewerFragment() {
      */
     @SuppressLint("RestrictedApi")
     override fun checkAnnotationIntentResolvability(uri: Uri): Boolean = false
+
+    private companion object {
+        /**
+         * Turns light into dark and dark into light, but keeps each colour's hue: red stays red. White paper becomes near
+         * black and black letters a soft white, which is easier on the eyes than full contrast.
+         */
+        val NIGHT_PAINT = Paint().apply {
+            val s = 0.86f
+            val base = 18f + 255f * s
+            colorFilter = ColorMatrixColorFilter(
+                floatArrayOf(
+                    0.574f * s, -1.430f * s, -0.144f * s, 0f, base,
+                    -0.426f * s, -0.430f * s, -0.144f * s, 0f, base,
+                    -0.426f * s, -1.430f * s, 0.856f * s, 0f, base,
+                    0f, 0f, 0f, 1f, 0f,
+                ),
+            )
+        }
+    }
 }

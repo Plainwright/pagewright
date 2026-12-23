@@ -8,6 +8,8 @@ What it does:
 * Edit & sign: fill in forms, type text and put ticks anywhere on a page, and sign with a signature you draw once
 * Organise pages: merge PDFs, extract pages as a new PDF, and reorder, rotate and delete pages
 * Password-protected PDFs: type the password once per tool, and what you save stays protected
+* Turn photos into a PDF, make a PDF smaller, and print
+* Night mode for reading in the dark
 * Save into the file or as a copy, without ever damaging the original, and share PDFs to other apps
 * A Recent PDFs widget for the home screen
 

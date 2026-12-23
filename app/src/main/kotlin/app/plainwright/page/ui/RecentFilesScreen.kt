@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.SaveAlt
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
@@ -101,6 +102,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.plainwright.page.R
 import app.plainwright.page.data.RecentFile
 import app.plainwright.page.data.Thumbnails
+import app.plainwright.page.make.MakeViewModel
 import app.plainwright.page.model.DayLabel
 import app.plainwright.page.model.OpenedLabel
 import app.plainwright.page.model.dateText
@@ -115,6 +117,9 @@ import kotlinx.coroutines.launch
 @Composable
 fun RecentFilesScreen(
     vm: HomeViewModel,
+    make: MakeViewModel,
+    /** A new PDF made of photos was saved. */
+    onMade: (Uri) -> Unit,
     onOpenFile: () -> Unit,
     onOpen: (RecentFile) -> Unit,
     missing: RecentFile?,
@@ -141,6 +146,8 @@ fun RecentFilesScreen(
             snackbar.showSnackbar(if (saved) res.getString(R.string.copy_saved, name) else res.getString(R.string.copy_failed))
         }
     }
+
+    val photosToPdf = rememberPhotosToPdf(make) { scope.launch { snackbar.showSnackbar(res.getString(R.string.no_file_picker)) } }
 
     fun closeSearch() {
         searching = false
@@ -194,11 +201,22 @@ fun RecentFilesScreen(
                         }) {
                             Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search_files))
                         }
+                        IconButton(onClick = photosToPdf) {
+                            Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = stringResource(R.string.photos_to_pdf))
+                        }
                         Box {
                             IconButton(onClick = { menuOpen = true }) {
                                 Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.photos_to_pdf)) },
+                                    leadingIcon = { Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        photosToPdf()
+                                    },
+                                )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.about_app)) },
                                     onClick = {
@@ -286,6 +304,8 @@ fun RecentFilesScreen(
             }
         }
     }
+
+    MakeHost(make, snackbar, onSaved = onMade)
 
     info?.let { file -> FileInfoDialog(file.name, file.size, file.pageCount, onDismiss = { info = null }) }
 

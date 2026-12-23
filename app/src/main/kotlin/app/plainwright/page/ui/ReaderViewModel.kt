@@ -1,7 +1,9 @@
 package app.plainwright.page.ui
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.plainwright.page.PageWrightApp
@@ -47,6 +49,17 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _state = MutableStateFlow(ReaderState())
     val state: StateFlow<ReaderState> = _state.asStateFlow()
+
+    private val prefs = app.getSharedPreferences("reader", Context.MODE_PRIVATE)
+    private val _night = MutableStateFlow(prefs.getBoolean(NIGHT, false))
+
+    /** Night mode, for every file until it is turned off. */
+    val night: StateFlow<Boolean> = _night.asStateFlow()
+
+    fun setNight(on: Boolean) {
+        _night.value = on
+        prefs.edit { putBoolean(NIGHT, on) }
+    }
 
     /** A page shown but not saved yet, as (file, page counted from 0); see [onPageShown]. */
     private var unsaved: Pair<String, Int>? = null
@@ -149,5 +162,6 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val PAGE_SAVE_DELAY_MS = 600L
+        const val NIGHT = "night"
     }
 }
