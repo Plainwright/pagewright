@@ -1,0 +1,2 @@
+Mark up a PDF: highlight words in four colours, draw with your finger, and add yellow notes, with Undo.
+Marks become part of the page, so every PDF app shows them. No ads, no account, no internet access.

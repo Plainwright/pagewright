@@ -84,6 +84,9 @@ object FillFile {
     /** Big files are kept partly on disk while being worked on, so a long PDF can't use up the app's memory. */
     private fun memory() = MemoryUsageSetting.setupMixed(32L * 1024 * 1024)
 
+    /** [file] as it is, for looking things up in it. The caller closes it. */
+    fun load(file: File): PDDocument = PDDocument.load(file, memory())
+
     fun open(file: File): Opened = try {
         PDDocument.load(file, memory()).use { doc ->
             // Only a file PdfLock has unlocked, and whose protection will be put back, is worked on.

@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.plainwright.page.PageWrightApp
+import com.tom_roush.pdfbox.pdmodel.PDDocument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,7 @@ import java.io.IOException
 import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.UUID
+import kotlin.concurrent.thread
 
 /** Why a file can't be opened in Fill & sign. */
 enum class FillFailure {
@@ -58,17 +60,24 @@ data class FillState(
     val ask: PasswordAsk? = null,
     val locked: Boolean = false,
     val signature: Ink? = null,
+    /** What was placed can be taken back, one step at a time. */
+    val canUndo: Boolean = false,
     val busy: Boolean = false,
 ) {
     fun valueOf(field: FormField): FieldValue = values[field.id] ?: field.value
 
-    /** Placed text that is still empty doesn't count. */
-    private val realPlaced: List<Placed> get() = placed.filter { it !is PlacedText || it.text.isNotBlank() }
+    /** Placed text or a note that is still empty doesn't count. */
+    private val realPlaced: List<Placed> get() = placed.filter { it !is Written || it.text.isNotBlank() }
 
     val changed: Boolean get() = values.isNotEmpty() || realPlaced.isNotEmpty()
 
     /** Only signatures were added: the copy is named "(signed)". */
     val signedOnly: Boolean get() = values.isEmpty() && realPlaced.isNotEmpty() && realPlaced.all { it is PlacedSignature }
+
+    /** Only highlights, drawn lines and notes were added: the copy is named "(marked)". */
+    val markedOnly: Boolean
+        get() = values.isEmpty() && realPlaced.isNotEmpty() &&
+            realPlaced.all { it is PlacedHighlight || it is PlacedDrawing || it is PlacedNote }
 
     /** Each page's field boxes, for drawing them over the page. */
     val widgetsByPage: Map<Int, List<Pair<FormField, Widget>>> by lazy {
@@ -100,6 +109,9 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
     private var session: Session? = null
     private var nextId = 1L
 
+    /** What was on the pages before each thing was added or deleted, for Undo. */
+    private val past = ArrayDeque<List<Placed>>()
+
     /** PageWright's private copy of the file, what it holds, and pictures of its pages. */
     private class Session(
         val uri: Uri,
@@ -110,7 +122,43 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
         val images: PageImages,
         val lock: Lock?,
     ) {
+        /** The file as the PDF library sees it, opened the first time words are looked for. One page at a time. */
+        private var doc: PDDocument? = null
+        private val words = HashMap<Int, List<WordBox>>()
+
+        @Volatile
+        private var closed = false
+
+        @Synchronized
+        fun words(index: Int): List<WordBox> = words.getOrPut(index) {
+            if (closed) return emptyList()
+            try {
+                PageWords.find(doc ?: FillFile.load(original).also { doc = it }, index)
+            } catch (_: Exception) {
+                // No words to follow: the highlighter still marks, in a straight band.
+                emptyList()
+            } catch (_: LinkageError) {
+                emptyList()
+            } catch (_: OutOfMemoryError) {
+                emptyList()
+            } catch (_: StackOverflowError) {
+                emptyList()
+            }
+        }
+
+        /** On a thread of its own: a page may be being read right now, and the screen shouldn't wait for that. */
+        private fun closeDoc() {
+            closed = true
+            thread {
+                synchronized(this) {
+                    runCatching { doc?.close() }
+                    doc = null
+                }
+            }
+        }
+
         fun close() {
+            closeDoc()
             images.close()
             dir.deleteRecursively()
         }
@@ -219,6 +267,7 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
     fun close() {
         session?.close()
         session = null
+        past.clear()
         _state.value = FillState()
     }
 
@@ -228,6 +277,12 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     suspend fun pageImage(index: Int, widthPx: Int): Bitmap? = session?.images?.page(index, widthPx)
+
+    /** Where the words of page [index] are, for the highlighter. */
+    suspend fun words(index: Int): List<WordBox> {
+        val s = session ?: return emptyList()
+        return withContext(Dispatchers.IO) { s.words(index) }
+    }
 
     fun setValue(field: FormField, value: FieldValue) {
         _state.update {
@@ -240,6 +295,7 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
     fun place(make: (id: Long) -> Placed): Long {
         val id = nextId++
         val item = make(id)
+        remember()
         _state.update { it.copy(placed = it.placed + item) }
         return id
     }
@@ -248,13 +304,39 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { state -> state.copy(placed = state.placed.map { if (it.id == id) change(it) else it }) }
     }
 
+    private fun remember() {
+        past.addLast(_state.value.placed)
+        while (past.size > MAX_UNDO) past.removeFirst()
+        _state.update { it.copy(canUndo = true) }
+    }
+
+    /** Takes back the last thing added to a page or deleted from it. */
+    fun undo() {
+        val before = past.removeLastOrNull() ?: return
+        _state.update { state ->
+            // What is still there keeps its words and place as they are now; only coming and going is taken back.
+            val now = state.placed.associateBy { it.id }
+            state.copy(placed = before.map { now[it.id] ?: it }, canUndo = past.isNotEmpty())
+        }
+    }
+
+    /** Drops text or a note that was left empty, as if it had never been placed: there is nothing to undo. */
+    fun discard(id: Long) {
+        val left = _state.value.placed.filterNot { it.id == id }
+        val kept = past.map { step -> step.filterNot { it.id == id } }.dropLastWhile { step -> step.map { it.id } == left.map { it.id } }
+        past.clear()
+        past.addAll(kept)
+        _state.update { it.copy(placed = left, canUndo = past.isNotEmpty()) }
+    }
+
     fun remove(id: Long) {
+        remember()
         _state.update { state -> state.copy(placed = state.placed.filterNot { it.id == id }) }
     }
 
     /** Drops typed text that was left empty. */
     fun dropEmptyText() {
-        _state.update { state -> state.copy(placed = state.placed.filterNot { it is PlacedText && it.text.isBlank() }) }
+        _state.update { state -> state.copy(placed = state.placed.filterNot { it is Written && it.text.isBlank() }) }
     }
 
     fun saveSignature(ink: Ink) {
@@ -285,7 +367,7 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
                 val out = File(outDir, "filled.pdf")
                 // Without its protection a file never leaves the folder that is deleted when Fill & sign closes.
                 val made = if (s.lock == null) out else File(s.dir, "filled.pdf")
-                val placed = state.placed.filter { it !is PlacedText || it.text.isNotBlank() }
+                val placed = state.placed.filter { it !is Written || it.text.isNotBlank() }
                 when (val built = FillFile.build(s.original, made, s.content, state.values, placed, PdfBoxSetup::unicodeFont, flatten)) {
                     is Built.Ready -> {
                         val lock = s.lock
@@ -318,6 +400,10 @@ class FillViewModel(app: Application) : AndroidViewModel(app) {
         } finally {
             _state.update { it.copy(busy = false) }
         }
+    }
+
+    private companion object {
+        const val MAX_UNDO = 200
     }
 
     private fun safeFileName(name: String): String =

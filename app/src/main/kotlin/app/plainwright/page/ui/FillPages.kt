@@ -32,12 +32,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -71,16 +79,23 @@ import app.plainwright.page.fill.FieldKind
 import app.plainwright.page.fill.FieldValue
 import app.plainwright.page.fill.FillState
 import app.plainwright.page.fill.FormField
+import app.plainwright.page.fill.Highlighting
 import app.plainwright.page.fill.Ink
+import app.plainwright.page.fill.InkPoint
 import app.plainwright.page.fill.Marks
 import app.plainwright.page.fill.PathStep
 import app.plainwright.page.fill.Placed
+import app.plainwright.page.fill.PlacedDrawing
+import app.plainwright.page.fill.PlacedHighlight
+import app.plainwright.page.fill.PlacedNote
 import app.plainwright.page.fill.PlacedSignature
 import app.plainwright.page.fill.PlacedText
 import app.plainwright.page.fill.PlacedTick
 import app.plainwright.page.fill.TextLayout
 import app.plainwright.page.fill.Widget
+import app.plainwright.page.fill.WordBox
 import app.plainwright.page.fill.scaled
+import app.plainwright.page.fill.smoothPath
 import kotlin.math.roundToInt
 
 /** The pale blue that marks a form's fields, as PDF apps usually show them. Pages stay paper-white in dark mode. */
@@ -113,6 +128,8 @@ fun FillPages(
     onField: (FormField, Widget) -> Unit,
     onMove: (id: Long, dx: Float, dy: Float) -> Unit,
     onResize: (id: Long, dx: Float) -> Unit,
+    /** The highlighter or the pen, while one is in hand: a finger then marks the page instead of scrolling it. */
+    marking: Marking?,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -130,6 +147,7 @@ fun FillPages(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
+            userScrollEnabled = marking == null,
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(PageGap),
         ) {
@@ -152,9 +170,101 @@ fun FillPages(
                     onField = onField,
                     onMove = onMove,
                     onResize = onResize,
+                    marking = marking,
+                    onScroll = { listState.dispatchRawDelta(it) },
                 )
             }
         }
+    }
+}
+
+/** The highlighter or the pen in hand, in colour [rgb]. */
+class Marking(
+    val highlighter: Boolean,
+    val rgb: Int,
+    /** Where the words of a page are. */
+    val words: suspend (page: Int) -> List<WordBox>,
+    val onHighlight: (page: Int, boxes: List<PageBox>) -> Unit,
+    val onLine: (page: Int, points: List<InkPoint>) -> Unit,
+)
+
+/**
+ * Lies over a page while the highlighter or the pen is in hand. One finger marks, showing the mark as it goes; two
+ * fingers scroll the pages.
+ */
+@Composable
+private fun MarkingLayer(index: Int, scale: Float, marking: Marking, onScroll: (Float) -> Unit) {
+    val words by produceState(emptyList<WordBox>(), index, marking.highlighter) {
+        value = if (marking.highlighter) marking.words(index) else emptyList()
+    }
+    var points by remember { mutableStateOf(emptyList<InkPoint>()) }
+    val now by rememberUpdatedState(marking)
+    val known by rememberUpdatedState(words)
+    val scroll by rememberUpdatedState(onScroll)
+    Canvas(
+        Modifier
+            .fillMaxSize()
+            .pointerInput(index, scale) {
+                fun InkPoint.onPage() = InkPoint(x.coerceIn(0f, size.width / scale), y.coerceIn(0f, size.height / scale))
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    val drawn = mutableListOf(InkPoint(down.position.x / scale, down.position.y / scale))
+                    points = drawn.toList()
+                    var scrolling = false
+                    var lost = false
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val pressed = event.changes.filter { it.pressed }
+                        if (event.changes.any { it.isConsumed }) lost = true
+                        if (pressed.size > 1) {
+                            // A second finger: not a mark after all, but a way to get further down.
+                            scrolling = true
+                            points = emptyList()
+                        }
+                        if (scrolling) {
+                            if (pressed.size > 1) scroll(-event.calculatePan().y)
+                        } else {
+                            event.changes.firstOrNull { it.id == down.id && it.pressed }?.let { change ->
+                                drawn += InkPoint(change.position.x / scale, change.position.y / scale).onPage()
+                                points = drawn.toList()
+                            }
+                        }
+                        event.changes.forEach { it.consume() }
+                        if (pressed.isEmpty() || lost) break
+                    }
+                    points = emptyList()
+                    if (scrolling || lost) return@awaitEachGesture
+                    if (now.highlighter) {
+                        val boxes = Highlighting.mark(known, drawn.first(), drawn.last())
+                        if (boxes.isNotEmpty()) now.onHighlight(index, boxes)
+                    } else {
+                        now.onLine(index, drawn)
+                    }
+                }
+            },
+    ) {
+        if (points.isEmpty()) return@Canvas
+        if (marking.highlighter) {
+            drawHighlight(Highlighting.mark(words, points.first(), points.last()), marking.rgb, scale)
+        } else {
+            drawSteps(smoothPath(points.map { InkPoint(it.x * scale, it.y * scale) }), PlacedDrawing.LINE * scale, solid(marking.rgb))
+        }
+    }
+}
+
+/** [rgb], such as 0xFFEB3B, with nothing seen through it. */
+fun solid(rgb: Int): Color = Color(0xFF000000 or rgb.toLong())
+
+/** Marker over the page: what is dark stays dark, as in the saved PDF. */
+private fun DrawScope.drawHighlight(boxes: List<PageBox>, rgb: Int, scale: Float, left: Float = 0f, top: Float = 0f) {
+    boxes.forEach {
+        drawRect(
+            solid(rgb),
+            topLeft = Offset((it.left - left) * scale, (it.top - top) * scale),
+            size = Size(it.width * scale, it.height * scale),
+            blendMode = BlendMode.Multiply,
+        )
     }
 }
 
@@ -187,6 +297,8 @@ private fun PageView(
     onField: (FormField, Widget) -> Unit,
     onMove: (id: Long, dx: Float, dy: Float) -> Unit,
     onResize: (id: Long, dx: Float) -> Unit,
+    marking: Marking?,
+    onScroll: (Float) -> Unit,
 ) {
     val density = LocalDensity.current
     val image by produceState<ImageBitmap?>(null, index, widthPx) { value = pageImage(index, widthPx)?.asImageBitmap() }
@@ -209,6 +321,7 @@ private fun PageView(
         state.placed.filter { it.page == index }.forEach { item ->
             PlacedView(item, scale, selected = item.id == selected, onMove = onMove, onResize = onResize)
         }
+        if (marking != null) MarkingLayer(index, scale, marking, onScroll)
     }
 }
 
@@ -362,7 +475,8 @@ private fun PlacedView(
         Modifier
             .at(item.box, scale, density, grow = GrabRoom)
             .then(
-                if (selected) {
+                // A highlight belongs to its words, so it stays put.
+                if (selected && item !is PlacedHighlight) {
                     Modifier.pointerInput(item.id, scale) {
                         detectDragGestures { change, drag ->
                             change.consume()
@@ -387,6 +501,21 @@ private fun PlacedView(
                 drawSteps(Marks.tick.map { it.scaled(0f, 0f, size.width) }, size.width * Marks.TICK_LINE, PenInk)
             }
             is PlacedSignature -> Canvas(inner) { drawInk(item.ink, size.width, PenInk) }
+            is PlacedHighlight -> Canvas(inner) { drawHighlight(item.boxes, item.rgb, scale, item.box.left, item.box.top) }
+            is PlacedDrawing -> Canvas(inner) { drawSteps(item.path(0f, 0f, scale), item.line * scale, solid(item.rgb)) }
+            is PlacedNote -> Box(
+                inner
+                    .background(solid(PlacedNote.PAPER))
+                    .border(with(density) { (0.75f * scale).toDp() }, solid(PlacedNote.EDGE))
+                    .padding(with(density) { (PlacedNote.PADDING * scale).toDp() }),
+            ) {
+                Text(
+                    item.lines.joinToString("\n"),
+                    style = penStyle(PlacedNote.SIZE * scale, density),
+                    softWrap = false,
+                    maxLines = Int.MAX_VALUE,
+                )
+            }
         }
         if (selected) {
             Box(inner.border(1.5.dp, primary, RoundedCornerShape(2.dp)))

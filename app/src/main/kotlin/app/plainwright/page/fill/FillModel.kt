@@ -144,7 +144,7 @@ data class FormField(
     val value: FieldValue,
 )
 
-/** Something placed on a page: typed text, a tick or a signature. [x] and [y] are its top-left corner. */
+/** Something placed on a page: typed text, a tick, a signature, a highlight, a drawn line or a note. [x] and [y] are its top-left corner. */
 sealed interface Placed {
     val id: Long
     val page: Int
@@ -155,6 +155,9 @@ sealed interface Placed {
     val box: Box
 
     fun movedTo(x: Float, y: Float): Placed
+
+    /** How far ([x], [y]) is from what can be seen of it, for telling what a tap is meant for. */
+    fun distanceTo(x: Float, y: Float): Float = box.distanceTo(x, y)
 }
 
 /** Text typed anywhere on a page, one or more lines, [size] points high. */
@@ -163,9 +166,11 @@ data class PlacedText(
     override val page: Int,
     override val x: Float,
     override val y: Float,
-    val text: String,
+    override val text: String,
     val size: Float = TextLayout.DEFAULT_SIZE,
-) : Placed {
+) : Written {
+    override fun withText(text: String) = copy(text = text)
+
     override val box: Box
         get() {
             val lines = text.split('\n')
@@ -250,9 +255,10 @@ fun keepOnPage(x: Float, y: Float, width: Float, height: Float, page: PageGeomet
 }
 
 /**
- * The name offered for a filled-in copy: "Form (filled).pdf", or "Form (signed).pdf" when only signatures were added.
+ * The name offered for a filled-in copy: "Form (filled).pdf", "Form (signed).pdf" when only signatures were added, or
+ * "Form (marked).pdf" when only highlights, lines and notes were.
  */
-fun filledCopyName(name: String, signedOnly: Boolean): String {
+fun filledCopyName(name: String, signedOnly: Boolean, markedOnly: Boolean = false): String {
     val base = name.trim().removeSuffix(".pdf").removeSuffix(".PDF").trim().ifEmpty { "Document" }
-    return "$base (${if (signedOnly) "signed" else "filled"}).pdf"
+    return "$base (${if (signedOnly) "signed" else if (markedOnly) "marked" else "filled"}).pdf"
 }

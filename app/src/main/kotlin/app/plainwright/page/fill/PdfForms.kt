@@ -9,6 +9,8 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.font.PDFont
+import com.tom_roush.pdfbox.pdmodel.graphics.blend.BlendMode
+import com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
 import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
@@ -347,7 +349,7 @@ object PdfForms {
             val page = doc.getPage(index)
             val geometry = geometry(page)
             // Work out every font first, so nothing is drawn on a page that has a problem.
-            val fonts = items.filterIsInstance<PlacedText>().associate { item ->
+            val fonts = items.filterIsInstance<Written>().associate { item ->
                 val lines = printableLines(item.text)
                 item.id to when {
                     canShow(PDType1Font.HELVETICA, lines) -> PDType1Font.HELVETICA
@@ -363,10 +365,18 @@ object PdfForms {
                 out.saveGraphicsState()
                 val m = geometry.shownToPage()
                 out.transform(Matrix(m[0], m[1], m[2], m[3], m[4], m[5]))
-                out.setStrokingColor(0f)
-                out.setNonStrokingColor(0f)
+                // See-through colours, for highlights, came with version 1.4 of the PDF format.
+                if (items.any { it is PlacedHighlight } && doc.version < 1.4f) doc.version = 1.4f
                 for (item in items) {
+                    out.setStrokingColor(0f)
+                    out.setNonStrokingColor(0f)
                     when (item) {
+                        is PlacedHighlight -> drawHighlight(out, item, geometry.height)
+                        is PlacedDrawing -> {
+                            out.setStrokingColor(red(item.rgb), green(item.rgb), blue(item.rgb))
+                            drawPath(out, item.path(), item.line, geometry.height)
+                        }
+                        is PlacedNote -> drawNote(out, item, fonts.getValue(item.id)!!, geometry.height)
                         is PlacedText -> drawText(out, item, fonts.getValue(item.id)!!, geometry.height)
                         is PlacedTick -> drawPath(out, Marks.tick.map { it.scaled(item.x, item.y, item.size) }, item.size * Marks.TICK_LINE, geometry.height)
                         is PlacedSignature -> item.ink.paths(item.x, item.y, item.width).forEach { path ->
@@ -387,6 +397,41 @@ object PdfForms {
         false
     } catch (_: IOException) {
         false
+    }
+
+    private fun red(rgb: Int) = (rgb shr 16 and 0xFF) / 255f
+    private fun green(rgb: Int) = (rgb shr 8 and 0xFF) / 255f
+    private fun blue(rgb: Int) = (rgb and 0xFF) / 255f
+
+    /** Colours the words the way a real marker does: what is dark stays dark. */
+    private fun drawHighlight(out: PDPageContentStream, item: PlacedHighlight, pageHeight: Float) {
+        out.saveGraphicsState()
+        out.setGraphicsStateParameters(PDExtendedGraphicsState().apply { blendMode = BlendMode.MULTIPLY })
+        out.setNonStrokingColor(red(item.rgb), green(item.rgb), blue(item.rgb))
+        item.boxes.forEach { out.addRect(it.left, pageHeight - it.bottom, it.width, it.height) }
+        out.fill()
+        out.restoreGraphicsState()
+    }
+
+    private fun drawNote(out: PDPageContentStream, item: PlacedNote, font: PDFont, pageHeight: Float) {
+        val box = item.box
+        out.setNonStrokingColor(red(PlacedNote.PAPER), green(PlacedNote.PAPER), blue(PlacedNote.PAPER))
+        out.setStrokingColor(red(PlacedNote.EDGE), green(PlacedNote.EDGE), blue(PlacedNote.EDGE))
+        out.setLineWidth(0.75f)
+        out.addRect(box.left, pageHeight - box.bottom, box.width, box.height)
+        out.fillAndStroke()
+        out.setNonStrokingColor(0f)
+        val room = PlacedNote.WIDTH - PlacedNote.PADDING * 2
+        out.beginText()
+        item.lines.forEachIndexed { i, line ->
+            if (line.isEmpty()) return@forEachIndexed
+            val wide = font.getStringWidth(line) / 1000f * PlacedNote.SIZE
+            out.setFont(font, if (wide > room) PlacedNote.SIZE * room / wide else PlacedNote.SIZE)
+            val baseline = item.y + PlacedNote.PADDING + (TextLayout.BASELINE + i * TextLayout.LINE_HEIGHT) * PlacedNote.SIZE
+            out.setTextMatrix(Matrix.getTranslateInstance(item.x + PlacedNote.PADDING, pageHeight - baseline))
+            out.showText(line)
+        }
+        out.endText()
     }
 
     private fun drawText(out: PDPageContentStream, item: PlacedText, font: PDFont, pageHeight: Float) {
