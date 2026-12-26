@@ -28,6 +28,10 @@ data class HomeList(val files: List<RecentFile>, val total: Int, val starredTota
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val pw = app as PageWrightApp
     private val dao = pw.database.recentFiles()
+
+    init {
+        viewModelScope.launch { pw.database.bookmarks().deleteOrphans() }
+    }
     private val files = pw.files
 
     private val _tab = MutableStateFlow(HomeTab.RECENT)

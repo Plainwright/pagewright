@@ -136,4 +136,32 @@ class MarkupTest {
         assertEquals(words, words.movedTo(9f, 9f))
         assertEquals("Form (marked).pdf", filledCopyName("Form.pdf", signedOnly = false, markedOnly = true))
     }
+
+    @Test fun linesGoUnderAndThroughTheWordsAndCoverNoneOfThem() {
+        page()
+        val word = words()[1].box
+        // The letters stand on y = 100 and small ones are about 10 points high.
+        val under = MarkStyle.UNDERLINE.of(word)
+        assertTrue("$under", under.top in 100.5f..103.5f && under.height in 0.9f..2.5f)
+        val through = MarkStyle.STRIKE.of(word)
+        assertTrue("$through", through.top in 93f..97f && through.height in 0.9f..2.5f)
+        assertEquals(word, MarkStyle.HIGHLIGHT.of(word))
+        for (line in listOf(under, through)) {
+            assertEquals(word.left, line.left, 0f)
+            assertEquals(word.width, line.width, 0f)
+        }
+
+        val content = (FillFile.open(file) as Opened.Ready).content
+        val marks = Highlighting.mark(words(), InkPoint(55f, 95f), InkPoint(60f, 138f))
+        val placed = listOf(PlacedHighlight(1, 0, marks, PenColors.all[1], MarkStyle.UNDERLINE), PlacedHighlight(2, 0, marks, PenColors.all[2], MarkStyle.STRIKE))
+        assertEquals(Built.Ready(out), FillFile.build(file, out, content, emptyMap(), placed, TestPdfs.unicodeFont))
+        PDDocument.load(out).use { doc ->
+            assertTrue("Hello brave world" in PDFTextStripper().getText(doc))
+            val drawn = doc.getPage(0).contents.bufferedReader(Charsets.ISO_8859_1).readText()
+            // The pen's red, filled, with nothing mixed into the words under it.
+            assertTrue(drawn, Regex("0?\\.82\\d* 0?\\.18\\d* 0?\\.18\\d* rg").containsMatchIn(drawn))
+            val states = doc.getPage(0).resources.let { r -> r.extGStateNames.map { r.getExtGState(it).cosObject.getNameAsString("BM") } }
+            assertTrue("$states", "Multiply" !in states)
+        }
+    }
 }

@@ -82,6 +82,7 @@ import app.plainwright.page.fill.FormField
 import app.plainwright.page.fill.Highlighting
 import app.plainwright.page.fill.Ink
 import app.plainwright.page.fill.InkPoint
+import app.plainwright.page.fill.MarkStyle
 import app.plainwright.page.fill.Marks
 import app.plainwright.page.fill.PathStep
 import app.plainwright.page.fill.Placed
@@ -178,9 +179,10 @@ fun FillPages(
     }
 }
 
-/** The highlighter or the pen in hand, in colour [rgb]. */
+/** The highlighter, a line for words, or the pen in hand, in colour [rgb]. */
 class Marking(
-    val highlighter: Boolean,
+    /** How words are marked, or null for the pen, which draws anywhere. */
+    val style: MarkStyle?,
     val rgb: Int,
     /** Where the words of a page are. */
     val words: suspend (page: Int) -> List<WordBox>,
@@ -194,8 +196,8 @@ class Marking(
  */
 @Composable
 private fun MarkingLayer(index: Int, scale: Float, marking: Marking, onScroll: (Float) -> Unit) {
-    val words by produceState(emptyList<WordBox>(), index, marking.highlighter) {
-        value = if (marking.highlighter) marking.words(index) else emptyList()
+    val words by produceState(emptyList<WordBox>(), index, marking.style != null) {
+        value = if (marking.style != null) marking.words(index) else emptyList()
     }
     var points by remember { mutableStateOf(emptyList<InkPoint>()) }
     val now by rememberUpdatedState(marking)
@@ -235,7 +237,7 @@ private fun MarkingLayer(index: Int, scale: Float, marking: Marking, onScroll: (
                     }
                     points = emptyList()
                     if (scrolling || lost) return@awaitEachGesture
-                    if (now.highlighter) {
+                    if (now.style != null) {
                         val boxes = Highlighting.mark(known, drawn.first(), drawn.last())
                         if (boxes.isNotEmpty()) now.onHighlight(index, boxes)
                     } else {
@@ -245,8 +247,9 @@ private fun MarkingLayer(index: Int, scale: Float, marking: Marking, onScroll: (
             },
     ) {
         if (points.isEmpty()) return@Canvas
-        if (marking.highlighter) {
-            drawHighlight(Highlighting.mark(words, points.first(), points.last()), marking.rgb, scale)
+        val style = marking.style
+        if (style != null) {
+            drawHighlight(Highlighting.mark(words, points.first(), points.last()), marking.rgb, scale, style = style)
         } else {
             drawSteps(smoothPath(points.map { InkPoint(it.x * scale, it.y * scale) }), PlacedDrawing.LINE * scale, solid(marking.rgb))
         }
@@ -256,14 +259,21 @@ private fun MarkingLayer(index: Int, scale: Float, marking: Marking, onScroll: (
 /** [rgb], such as 0xFFEB3B, with nothing seen through it. */
 fun solid(rgb: Int): Color = Color(0xFF000000 or rgb.toLong())
 
-/** Marker over the page: what is dark stays dark, as in the saved PDF. */
-private fun DrawScope.drawHighlight(boxes: List<PageBox>, rgb: Int, scale: Float, left: Float = 0f, top: Float = 0f) {
-    boxes.forEach {
+/** Marked words over the page, as in the saved PDF: under the marker what is dark stays dark; a line covers what it crosses. */
+private fun DrawScope.drawHighlight(
+    boxes: List<PageBox>,
+    rgb: Int,
+    scale: Float,
+    left: Float = 0f,
+    top: Float = 0f,
+    style: MarkStyle = MarkStyle.HIGHLIGHT,
+) {
+    boxes.map(style::of).forEach {
         drawRect(
             solid(rgb),
             topLeft = Offset((it.left - left) * scale, (it.top - top) * scale),
             size = Size(it.width * scale, it.height * scale),
-            blendMode = BlendMode.Multiply,
+            blendMode = if (style == MarkStyle.HIGHLIGHT) BlendMode.Multiply else BlendMode.SrcOver,
         )
     }
 }
@@ -501,7 +511,7 @@ private fun PlacedView(
                 drawSteps(Marks.tick.map { it.scaled(0f, 0f, size.width) }, size.width * Marks.TICK_LINE, PenInk)
             }
             is PlacedSignature -> Canvas(inner) { drawInk(item.ink, size.width, PenInk) }
-            is PlacedHighlight -> Canvas(inner) { drawHighlight(item.boxes, item.rgb, scale, item.box.left, item.box.top) }
+            is PlacedHighlight -> Canvas(inner) { drawHighlight(item.boxes, item.rgb, scale, item.box.left, item.box.top, item.style) }
             is PlacedDrawing -> Canvas(inner) { drawSteps(item.path(0f, 0f, scale), item.line * scale, solid(item.rgb)) }
             is PlacedNote -> Box(
                 inner

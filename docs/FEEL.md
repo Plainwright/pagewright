@@ -249,4 +249,6 @@ Acrobat has all of these. PageWright removes them on purpose:
 - **0.3.0:** highlight, draw and notes, next to Text, Tick and Signature, with Undo. The button is called Edit & sign now. No
   change to permissions.
 - **0.4.0:** Photos to PDF at the top of Home; Make it smaller, Night mode and Print in ⋮. No change to permissions.
+- **0.5.0:** Underline and Strike out next to Highlight; Contents and bookmarks, Add or remove a password and Pages as pictures in
+  ⋮; and Make it smaller and Print ask for a protected PDF's password. No change to permissions.
 - **Later:** bottom bar with Files and Tools.

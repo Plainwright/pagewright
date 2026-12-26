@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -114,12 +115,26 @@ fun MakeHost(vm: MakeViewModel, snackbar: SnackbarHostState, onSaved: (Uri) -> U
                         MakeProblem.ALREADY_SMALL -> R.string.shrink_already_small
                         MakeProblem.NO_PHOTOS -> R.string.photos_unreadable
                         MakeProblem.CANT_PRINT -> R.string.cant_print_locked
+                        MakeProblem.NO_PICTURES -> R.string.pictures_failed
                     },
                 ),
                 duration = SnackbarDuration.Long,
             )
         }
     }
+
+    val pictures = state.pictures
+    LaunchedEffect(pictures) {
+        if (pictures == null) return@LaunchedEffect
+        vm.handled()
+        scope.launch { snackbar.showSnackbar(res.getQuantityString(R.plurals.pictures_saved, pictures, pictures), duration = SnackbarDuration.Long) }
+    }
+
+    state.password?.let { wanted ->
+        // A new question, such as after a wrong password, starts with an empty box.
+        key(wanted) { PasswordDialog(wanted.name, wanted.ask, onUnlock = vm::unlock, onCancel = vm::cancel) }
+    }
+    state.newPassword?.let { name -> NewPasswordDialog(name, onLock = vm::setPassword, onCancel = vm::cancel) }
 
     if (state.busy) {
         AlertDialog(
@@ -129,7 +144,7 @@ fun MakeHost(vm: MakeViewModel, snackbar: SnackbarHostState, onSaved: (Uri) -> U
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     CircularProgressIndicator()
                     Text(
-                        if (state.total > 0) stringResource(R.string.photos_progress, state.done, state.total) else stringResource(R.string.working),
+                        if (state.total > 1) stringResource(R.string.photos_progress, state.done, state.total) else stringResource(R.string.working),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
@@ -196,6 +211,25 @@ fun rememberPhotosToPdf(vm: MakeViewModel, onNoPicker: () -> Unit): () -> Unit {
             onNoPicker()
         }
     }
+}
+
+/** Which pages to save as pictures. [page] is the one being read, counted from 0. */
+@Composable
+fun PicturesDialog(page: Int, pageCount: Int, onPick: (pages: List<Int>?) -> Unit, onDismiss: () -> Unit) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pages_as_pictures)) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                Text(stringResource(R.string.pictures_body), modifier = Modifier.padding(bottom = 8.dp))
+                PickRow(stringResource(R.string.pictures_this_page, page + 1), !all) { all = false }
+                PickRow(pluralStringResource(R.plurals.pictures_all_pages, pageCount, pageCount), all) { all = true }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onPick(if (all) null else listOf(page)) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** How small to make a copy. */

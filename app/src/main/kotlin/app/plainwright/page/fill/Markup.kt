@@ -18,12 +18,29 @@ sealed interface Written : Placed {
     fun withText(text: String): Placed
 }
 
-/** Words marked with the highlighter: one box for every line of them. It stays where the words are, so it can't be moved. */
+/** How words are marked: coloured, with a line under them, or with a line through them. */
+enum class MarkStyle {
+    HIGHLIGHT, UNDERLINE, STRIKE;
+
+    /** What is drawn for the words in [box], as [PageWords] measures them: the box itself, or a line at the right height in it. */
+    fun of(box: Box): Box {
+        val line = (box.height * 0.065f).coerceAtLeast(0.9f)
+        return when (this) {
+            HIGHLIGHT -> box
+            // Just under the letters' feet, which are three quarters of the way down, and through the middle of small letters.
+            UNDERLINE -> Box(box.left, box.top + box.height * 0.84f, box.width, line)
+            STRIKE -> Box(box.left, box.top + box.height * 0.53f - line / 2, box.width, line)
+        }
+    }
+}
+
+/** Words marked in a [style]: one box for every line of them. It stays where the words are, so it can't be moved. */
 data class PlacedHighlight(
     override val id: Long,
     override val page: Int,
     val boxes: List<Box>,
     val rgb: Int,
+    val style: MarkStyle = MarkStyle.HIGHLIGHT,
 ) : Placed {
     override val box: Box = around(boxes)
     override val x: Float get() = box.left

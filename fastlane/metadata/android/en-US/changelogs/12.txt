@@ -1,0 +1,6 @@
+New in 0.5.0:
+* Underline and strike out
+* Contents and bookmarks
+* Add or remove a password
+* Save pages as pictures
+* A smaller download

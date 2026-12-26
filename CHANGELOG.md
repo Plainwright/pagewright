@@ -3,6 +3,34 @@
 Everything added, changed or removed in PageWright, newest first.
 Versions follow major.minor.patch. 1.0.0 will be the first public release, as part of Plainwright 1.0.
 
+## [0.5.0] - 2026-12-26
+
+Underline, bookmarks, passwords, and pages as pictures.
+
+### Added
+- **Underline** and **Strike out**, next to Highlight in Edit & sign: draw a finger over the words, as with the highlighter, in black,
+  red, blue or green. They are saved into the PDF, so other apps show them too.
+- **Contents and bookmarks**, in the ⋮ menu: the PDF's own table of contents, with the chapter you are in marked, and pages you
+  bookmark yourself, which you can name. Bookmarks stay on this phone; the file isn't changed.
+- **Add or remove a password**, in the ⋮ menu: makes a copy only a password opens, protected with AES-256, or, once you have typed
+  the password, a copy without one. Your own file stays as it is, and PageWright never keeps a password.
+- **Pages as pictures**, in the ⋮ menu: saves this page or all of them as JPG in Pictures, in a PageWright folder. It needs no
+  permission.
+- **Check for a new version**, in About Plainwright: opens this app's page on plainwright.app in your browser, where the newest
+  version and its download are. PageWright itself still never goes online.
+- **Downloads for the other apps**, in the same place: each Plainwright app you can already get has a Download button.
+
+### Changed
+- **A smaller download**: about 4.7 MB instead of 6.8 MB. The code in the APK is compressed now; nothing was taken out.
+- Make it smaller and Print ask for a protected PDF's password now, instead of turning the file away. A smaller copy keeps the
+  same protection.
+
+### Development
+- The database moves to version 3, which adds bookmarks. Recent files are kept as they are.
+
+### Permissions
+- None, as in 0.4.0. Still no internet access.
+
 ## [0.4.0] - 2026-12-23
 
 Photos to PDF, smaller PDFs, night mode, and printing.
