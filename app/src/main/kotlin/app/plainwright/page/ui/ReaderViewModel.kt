@@ -7,12 +7,23 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.plainwright.page.PageWrightApp
+import app.plainwright.page.data.Bookmark
+import app.plainwright.page.fill.PdfBoxSetup
+import app.plainwright.page.reader.Contents
+import app.plainwright.page.reader.ContentsItem
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,9 +57,49 @@ data class ReaderState(
 class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     private val pw = app as PageWrightApp
     private val dao = pw.database.recentFiles()
+    private val marks = pw.database.bookmarks()
 
     private val _state = MutableStateFlow(ReaderState())
     val state: StateFlow<ReaderState> = _state.asStateFlow()
+
+    /** The pages marked in the open file, first to last. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val bookmarks: StateFlow<List<Bookmark>> = _state.map { it.uri }.distinctUntilChanged()
+        .flatMapLatest { uri -> if (uri == null) flowOf(emptyList()) else marks.observe(uri.toString()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** The file's own table of contents, or null until it has been asked for and read. */
+    private val _contents = MutableStateFlow<List<ContentsItem>?>(null)
+    val contents: StateFlow<List<ContentsItem>?> = _contents.asStateFlow()
+
+    /** Reads the table of contents, the first time it is wanted. */
+    fun readContents() {
+        val uri = _state.value.uri ?: return
+        if (_contents.value != null) return
+        viewModelScope.launch {
+            val items = withContext(Dispatchers.IO) {
+                PdfBoxSetup.init(pw)
+                try {
+                    pw.contentResolver.openInputStream(uri)?.use(Contents::read)
+                } catch (_: Exception) {
+                    // The page numbers still work.
+                    null
+                }.orEmpty()
+            }
+            if (_state.value.uri == uri) _contents.value = items
+        }
+    }
+
+    /** Marks [page] of the open file, or calls the mark there [name]. */
+    fun bookmark(page: Int, name: String = "") {
+        val uri = _state.value.uri ?: return
+        viewModelScope.launch { marks.upsert(Bookmark(uri.toString(), page, name.trim())) }
+    }
+
+    fun removeBookmark(page: Int) {
+        val uri = _state.value.uri ?: return
+        viewModelScope.launch { marks.delete(uri.toString(), page) }
+    }
 
     private val prefs = app.getSharedPreferences("reader", Context.MODE_PRIVATE)
     private val _night = MutableStateFlow(prefs.getBoolean(NIGHT, false))
@@ -68,6 +119,7 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     fun open(uri: Uri) {
         if (_state.value.uri == uri) return
         savePageNow()
+        _contents.value = null
         _state.value = ReaderState(uri = uri)
         viewModelScope.launch {
             val saved = dao.get(uri.toString())
@@ -97,6 +149,7 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     /** Leaving the reader: the next file starts fresh, even if it is the same one. */
     fun close() {
         savePageNow()
+        _contents.value = null
         _state.value = ReaderState()
     }
 

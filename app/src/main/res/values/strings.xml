@@ -45,6 +45,29 @@
     <!-- Reader -->
     <string name="search">Search</string>
     <string name="share">Share</string>
+    <string name="contents_and_bookmarks">Contents and bookmarks</string>
+    <string name="contents">Contents</string>
+    <string name="no_contents">This PDF has no table of contents of its own.</string>
+    <string name="bookmarks">Bookmarks</string>
+    <!-- %1$d is a page number. -->
+    <string name="bookmark_page">Bookmark page %1$d</string>
+    <string name="unbookmark_page">Remove the bookmark on page %1$d</string>
+    <string name="bookmark_name">Bookmark name</string>
+    <!-- %1$s is the bookmark\'s name, or "Page 12". -->
+    <string name="rename_bookmark">Rename %1$s</string>
+    <string name="delete_bookmark">Delete the bookmark %1$s</string>
+    <string name="pages_as_pictures">Pages as pictures</string>
+    <string name="pictures_body">Saved as JPG in Pictures, in the PageWright folder, where your gallery shows them.</string>
+    <string name="pictures_this_page">This page (%1$d)</string>
+    <plurals name="pictures_all_pages">
+        <item quantity="one">The only page</item>
+        <item quantity="other">All %1$d pages</item>
+    </plurals>
+    <plurals name="pictures_saved">
+        <item quantity="one">Saved %1$d picture in Pictures, PageWright</item>
+        <item quantity="other">Saved %1$d pictures in Pictures, PageWright</item>
+    </plurals>
+    <string name="pictures_failed">Couldn\'t save the pictures. The phone may be full.</string>
     <string name="go_to_page">Go to page</string>
     <string name="page_number">Page number</string>
     <string name="page_range">1 to %1$d</string>
@@ -70,11 +93,14 @@
     <string name="delete">Delete</string>
     <string name="clear">Clear</string>
     <string name="tool_highlight">Highlight</string>
+    <string name="tool_underline">Underline</string>
+    <string name="tool_strike">Strike out</string>
     <string name="tool_draw">Draw</string>
     <string name="tool_note">Note</string>
     <string name="hint_highlight">Draw a finger over the words. Two fingers scroll.</string>
     <string name="hint_draw">Draw with a finger. Two fingers scroll.</string>
     <string name="hint_note">Tap where the note goes</string>
+    <string name="hint_lined">Delete takes the line off.</string>
     <string name="hint_highlighted">Highlighted. Delete takes the colour off.</string>
     <string name="undo_last">Undo the last mark</string>
     <string name="color_yellow">Yellow</string>
@@ -116,6 +142,13 @@
     <string name="password_changes_title">Protected against changes</string>
     <string name="password_changes_body">%1$s can be read, but whoever made it doesn\'t allow changes. If you have its password for changes, type it here. PageWright doesn\'t keep it.</string>
     <string name="password_wrong">That password doesn\'t work here. Check it and try again.</string>
+    <!-- In the ⋮ menu: adds a password to a PDF, or takes one off. -->
+    <string name="password_tool">Add or remove a password</string>
+    <string name="lock_title">Lock with a password</string>
+    <string name="lock_body">Makes a locked copy of %1$s. Your file stays as it is. If you forget the password, nobody can open the copy, not even PageWright.</string>
+    <string name="lock_copy">Make a locked copy</string>
+    <string name="password_again">Type it again</string>
+    <string name="password_differs">The two aren\'t the same</string>
     <string name="password_show">Show password</string>
     <string name="password_hide">Hide password</string>
     <string name="unlock">Unlock</string>
@@ -176,7 +209,7 @@
     <string name="paper_letter">US Letter paper</string>
     <string name="paper_photo">Same shape as the photo</string>
     <string name="make_pdf">Make PDF</string>
-    <string name="photos_progress">Photo %1$d of %2$d</string>
+    <string name="photos_progress">%1$d of %2$d</string>
     <plurals name="photos_left_out">
         <item quantity="one">%d photo couldn\'t be read and is left out. The others are in the PDF.</item>
         <item quantity="other">%d photos couldn\'t be read and are left out. The others are in the PDF.</item>
@@ -194,12 +227,12 @@
     <!-- "It was 12 MB and is now 3.1 MB." -->
     <string name="shrink_done_body">It was %1$s and is now %2$s.</string>
     <string name="shrink_already_small">This PDF is already about as small as it gets.</string>
-    <string name="shrink_locked">This PDF is protected with a password, so PageWright can\'t make a smaller copy of it yet.</string>
+    <string name="shrink_locked">This PDF is protected in a way that needs more than a password, so PageWright can\'t work on it.</string>
     <string name="night_mode">Night mode</string>
     <string name="on">On</string>
     <string name="print">Print</string>
     <string name="cant_print">This phone can\'t print.</string>
-    <string name="cant_print_locked">Android can\'t print this PDF. It may be protected with a password.</string>
+    <string name="cant_print_locked">Android can\'t print this PDF.</string>
     <string name="organise_pages">Organise pages</string>
     <string name="merge_pdf">Merge with another PDF</string>
     <string name="tool_merge">Merge</string>

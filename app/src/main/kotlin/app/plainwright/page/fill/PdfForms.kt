@@ -403,12 +403,12 @@ object PdfForms {
     private fun green(rgb: Int) = (rgb shr 8 and 0xFF) / 255f
     private fun blue(rgb: Int) = (rgb and 0xFF) / 255f
 
-    /** Colours the words the way a real marker does: what is dark stays dark. */
+    /** Colours the words the way a real marker does, so what is dark stays dark, or draws the line under or through them. */
     private fun drawHighlight(out: PDPageContentStream, item: PlacedHighlight, pageHeight: Float) {
         out.saveGraphicsState()
-        out.setGraphicsStateParameters(PDExtendedGraphicsState().apply { blendMode = BlendMode.MULTIPLY })
+        if (item.style == MarkStyle.HIGHLIGHT) out.setGraphicsStateParameters(PDExtendedGraphicsState().apply { blendMode = BlendMode.MULTIPLY })
         out.setNonStrokingColor(red(item.rgb), green(item.rgb), blue(item.rgb))
-        item.boxes.forEach { out.addRect(it.left, pageHeight - it.bottom, it.width, it.height) }
+        item.boxes.map(item.style::of).forEach { out.addRect(it.left, pageHeight - it.bottom, it.width, it.height) }
         out.fill()
         out.restoreGraphicsState()
     }

@@ -52,6 +52,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FormatStrikethrough
+import androidx.compose.material.icons.outlined.FormatUnderlined
 import androidx.compose.material.icons.outlined.Gesture
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
@@ -116,6 +118,7 @@ import app.plainwright.page.fill.FormField
 import app.plainwright.page.fill.Ink
 import app.plainwright.page.fill.Marks
 import app.plainwright.page.fill.Placed
+import app.plainwright.page.fill.MarkStyle
 import app.plainwright.page.fill.MarkerColors
 import app.plainwright.page.fill.PenColors
 import app.plainwright.page.fill.PlacedDrawing
@@ -137,10 +140,19 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /** The tool waiting for a tap on a page. */
-enum class FillTool { NONE, HIGHLIGHT, DRAW, NOTE, TEXT, TICK, SIGNATURE }
+enum class FillTool { NONE, HIGHLIGHT, UNDERLINE, STRIKE, DRAW, NOTE, TEXT, TICK, SIGNATURE }
 
-/** The highlighter and the pen stay in hand for mark after mark, until Done. */
-private val FillTool.stays: Boolean get() = this == FillTool.HIGHLIGHT || this == FillTool.DRAW
+/** How a tool marks words, or null when it doesn't. */
+private val FillTool.style: MarkStyle?
+    get() = when (this) {
+        FillTool.HIGHLIGHT -> MarkStyle.HIGHLIGHT
+        FillTool.UNDERLINE -> MarkStyle.UNDERLINE
+        FillTool.STRIKE -> MarkStyle.STRIKE
+        else -> null
+    }
+
+/** The highlighter, the lines for words and the pen stay in hand for mark after mark, until Done. */
+private val FillTool.stays: Boolean get() = style != null || this == FillTool.DRAW
 
 /** What the text box at the bottom is typing into: a form field, or text placed on a page. */
 private sealed interface Editing {
@@ -194,6 +206,13 @@ fun FillScreen(
     var tool by rememberSaveable { mutableStateOf(FillTool.NONE) }
     var markerColor by rememberSaveable { mutableIntStateOf(MarkerColors.all.first()) }
     var penColor by rememberSaveable { mutableIntStateOf(PenColors.all.first()) }
+    // Lines under and through words are red to begin with, as a teacher's are, so they stand out from the text.
+    var lineColor by rememberSaveable { mutableIntStateOf(PenColors.all[1]) }
+    fun colorOf(which: FillTool) = when {
+        which == FillTool.HIGHLIGHT -> markerColor
+        which.style != null -> lineColor
+        else -> penColor
+    }
     var selected by remember { mutableStateOf<Long?>(null) }
     var editing by remember { mutableStateOf<Editing?>(null) }
     var reveal by remember { mutableStateOf<Widget?>(null) }
@@ -314,7 +333,7 @@ fun FillScreen(
                 editing = Editing.Item(id)
             }
             // These mark by drawing over the page, not by a tap on it.
-            FillTool.HIGHLIGHT, FillTool.DRAW, FillTool.NONE -> return
+            FillTool.HIGHLIGHT, FillTool.UNDERLINE, FillTool.STRIKE, FillTool.DRAW, FillTool.NONE -> return
         }
         tool = FillTool.NONE
     }
@@ -478,8 +497,14 @@ fun FillScreen(
                             )
                             else -> ToolBar(
                                 tool = tool,
-                                color = if (tool == FillTool.HIGHLIGHT) markerColor else penColor,
-                                onColor = { if (tool == FillTool.HIGHLIGHT) markerColor = it else penColor = it },
+                                color = colorOf(tool),
+                                onColor = {
+                                    when {
+                                        tool == FillTool.HIGHLIGHT -> markerColor = it
+                                        tool.style != null -> lineColor = it
+                                        else -> penColor = it
+                                    }
+                                },
                                 onTool = { picked ->
                                     tool = when {
                                         picked == tool -> FillTool.NONE
@@ -533,10 +558,12 @@ fun FillScreen(
                         }
                     },
                     marking = if (!tool.stays) null else Marking(
-                        highlighter = tool == FillTool.HIGHLIGHT,
-                        rgb = if (tool == FillTool.HIGHLIGHT) markerColor else penColor,
+                        style = tool.style,
+                        rgb = colorOf(tool),
                         words = vm::words,
-                        onHighlight = { page, boxes -> vm.place { PlacedHighlight(it, page, boxes, markerColor) } },
+                        onHighlight = { page, boxes ->
+                            tool.style?.let { style -> vm.place { PlacedHighlight(it, page, boxes, colorOf(tool), style) } }
+                        },
                         onLine = { page, points -> vm.place { PlacedDrawing.of(it, page, points, penColor) } },
                     ),
                     contentPadding = PaddingValues(vertical = 12.dp),
@@ -643,7 +670,7 @@ private fun ToolBar(tool: FillTool, color: Int, onColor: (Int) -> Unit, onTool: 
             Text(
                 stringResource(
                     when (tool) {
-                        FillTool.HIGHLIGHT -> R.string.hint_highlight
+                        FillTool.HIGHLIGHT, FillTool.UNDERLINE, FillTool.STRIKE -> R.string.hint_highlight
                         FillTool.DRAW -> R.string.hint_draw
                         FillTool.NOTE -> R.string.hint_note
                         FillTool.TEXT -> R.string.hint_text
@@ -691,6 +718,8 @@ private fun ToolBar(tool: FillTool, color: Int, onColor: (Int) -> Unit, onTool: 
     }
     val tools = listOf(
         Triple(FillTool.HIGHLIGHT, Icons.Outlined.BorderColor, R.string.tool_highlight),
+        Triple(FillTool.UNDERLINE, Icons.Outlined.FormatUnderlined, R.string.tool_underline),
+        Triple(FillTool.STRIKE, Icons.Outlined.FormatStrikethrough, R.string.tool_strike),
         Triple(FillTool.DRAW, Icons.Outlined.Draw, R.string.tool_draw),
         Triple(FillTool.NOTE, Icons.Outlined.StickyNote2, R.string.tool_note),
         Triple(FillTool.TEXT, Icons.Outlined.TextFields, R.string.tool_text),
@@ -714,7 +743,7 @@ private fun ItemBar(item: Placed, onEdit: () -> Unit, onSize: (up: Boolean) -> U
         stringResource(
             when (item) {
                 is PlacedSignature -> R.string.hint_move_resize
-                is PlacedHighlight -> R.string.hint_highlighted
+                is PlacedHighlight -> if (item.style == MarkStyle.HIGHLIGHT) R.string.hint_highlighted else R.string.hint_lined
                 else -> R.string.hint_move
             },
         ),

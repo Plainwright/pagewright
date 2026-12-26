@@ -142,4 +142,45 @@ class PdfLockTest {
     @Test fun passwordsNeverShowInText() {
         assertFalse("secret" in Lock("secret", "secret", 0).toString() + PasswordAsk(true, true, "secret"))
     }
+
+    @Test fun aNewPasswordLocksAFileAndTakesOffAgain() {
+        val dir = temp.newFolder()
+        try {
+            val plain = File(dir, "plain.pdf")
+            TestPdfs.form(plain)
+            assertEquals(false, PdfLock.isLocked(plain))
+            val locked = File(dir, "locked.pdf")
+            assertTrue(PdfLock.protect(plain, locked, PdfLock.withPassword("p\u00e4ss word")))
+            assertEquals(true, PdfLock.isLocked(locked))
+            assertTrue(PdfLock.unlock(File(dir, "a.pdf").also { locked.copyTo(it) }, LockedUse.REUSE) is Unlocked.NeedsPassword)
+            val wrong = PdfLock.unlock(File(dir, "b.pdf").also { locked.copyTo(it) }, LockedUse.REUSE, "other")
+            assertTrue((wrong as Unlocked.NeedsPassword).ask.wrong)
+            val copy = File(dir, "c.pdf").also { locked.copyTo(it) }
+            assertTrue(PdfLock.unlock(copy, LockedUse.REUSE, "p\u00e4ss word") is Unlocked.Open)
+            assertEquals(false, PdfLock.isLocked(copy))
+            assertEquals(null, PdfLock.isLocked(File(dir, "text.pdf").also { it.writeText("not a pdf") }))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun printingNeedsOnlyTheRightToPrint() {
+        val dir = temp.newFolder()
+        try {
+            val plain = File(dir, "plain.pdf")
+            TestPdfs.form(plain)
+            fun locked(name: String, print: Boolean) = File(dir, name).also { out ->
+                PDDocument.load(plain).use { doc ->
+                    val may = AccessPermission().apply { setCanModify(false); setCanExtractContent(false); setCanPrint(print) }
+                    doc.protect(StandardProtectionPolicy("owner", "", may))
+                    doc.save(out)
+                }
+            }
+            assertTrue(PdfLock.unlock(locked("a.pdf", true), LockedUse.PRINT) is Unlocked.Open)
+            assertTrue(PdfLock.unlock(locked("b.pdf", true), LockedUse.REUSE) is Unlocked.NeedsPassword)
+            assertTrue(PdfLock.unlock(locked("c.pdf", false), LockedUse.PRINT) is Unlocked.NeedsPassword)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

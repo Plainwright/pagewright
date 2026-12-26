@@ -23,8 +23,15 @@ android {
         minSdk = 30 // Android 11
         targetSdk = 36 // Android 16
         // Raise versionCode by 1 for every release; versionName follows CHANGELOG.md.
-        versionCode = 11
-        versionName = "0.4.0"
+        versionCode = 12
+        versionName = "0.5.0"
+    }
+
+    packaging {
+        dex {
+            // Compressed in the APK: a download about half as big. The phone unpacks the code once, when it installs the app.
+            useLegacyPackaging = true
+        }
     }
 
     androidResources {

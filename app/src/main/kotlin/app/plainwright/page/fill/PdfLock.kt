@@ -38,6 +38,9 @@ enum class LockedUse {
 
     /** Change them and take them over into a new PDF: Organise pages. */
     REUSE,
+
+    /** Only put its pages on paper. */
+    PRINT,
 }
 
 sealed interface Unlocked {
@@ -72,7 +75,11 @@ object PdfLock {
             val lock = PDDocument.load(file, password.orEmpty(), memory()).use { doc ->
                 if (!doc.isEncrypted) return Unlocked.Open(null)
                 val may = doc.currentAccessPermission
-                val allowed = may.canModify() && (use == LockedUse.CHANGE || may.canExtractContent())
+                val allowed = when (use) {
+                    LockedUse.CHANGE -> may.canModify()
+                    LockedUse.REUSE -> may.canModify() && may.canExtractContent()
+                    LockedUse.PRINT -> may.canPrint()
+                }
                 if (!may.isOwnerPermission && !allowed) {
                     // The password (or none) opens the file, but not for changes.
                     return Unlocked.NeedsPassword(PasswordAsk(forChanges = true, wrong = password != null && opens != null, opens = opens ?: password.orEmpty()))
@@ -102,6 +109,22 @@ object PdfLock {
         } finally {
             plain.delete()
         }
+    }
+
+    /** The protection for a PDF locked with [password] and nothing else: whoever has it may do everything. */
+    fun withPassword(password: String) = Lock(password, password, AccessPermission.getOwnerAccessPermission().permissionBytes)
+
+    /** True when [file] is protected at all, whether or not it opens without a password. Null when it isn't a readable PDF. */
+    fun isLocked(file: File): Boolean? = try {
+        PDDocument.load(file, "", memory()).use { it.isEncrypted }
+    } catch (_: InvalidPasswordException) {
+        true
+    } catch (_: LinkageError) {
+        true
+    } catch (_: Exception) {
+        null
+    } catch (_: OutOfMemoryError) {
+        null
     }
 
     private fun opensWithout(file: File): Boolean = try {

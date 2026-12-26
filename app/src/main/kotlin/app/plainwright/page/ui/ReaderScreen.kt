@@ -22,11 +22,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Numbers
 import androidx.compose.material.icons.outlined.PostAdd
 import androidx.compose.material.icons.outlined.Print
@@ -96,7 +99,8 @@ enum class ReaderNotice { SAVED_INTO, SAVED_INTO_FIELDS_HIDDEN, SAVED_COPY }
 
 /**
  * One PDF: the top bar (back, file name, search, ⋯) over Google's PDF viewer, and the round Fill & sign button at the
- * bottom right. ⋯ has Fill & sign, Organise pages, Merge with another PDF, Make it smaller, Night mode, Go to page, Share,
+ * bottom right. ⋯ has Fill & sign, Organise pages, Merge with another PDF, Make it smaller, Password, Pages as pictures,
+ * Contents and bookmarks, Night mode, Go to page, Share,
  * Print, Save a copy, Add to starred and File info.
  *
  * [onBack] is the ← in the top bar, which goes to Recent files. The phone's Back does the same, unless
@@ -127,6 +131,11 @@ fun ReaderScreen(
     var showInfo by rememberSaveable { mutableStateOf(false) }
     var showGoTo by rememberSaveable { mutableStateOf(false) }
     var showShrink by rememberSaveable { mutableStateOf(false) }
+    var showContents by rememberSaveable { mutableStateOf(false) }
+    var showPictures by rememberSaveable { mutableStateOf(false) }
+    val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
+    val contents by vm.contents.collectAsStateWithLifecycle()
+    LaunchedEffect(showContents, uri) { if (showContents) vm.readContents() }
     val night by vm.night.collectAsStateWithLifecycle()
     LaunchedEffect(fragment, night) { fragment?.night = night }
     val snackbar = remember { SnackbarHostState() }
@@ -249,7 +258,25 @@ fun ReaderScreen(
                                     enabled = state.error == null,
                                     onClick = { pick { showShrink = true } },
                                 )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.password_tool)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
+                                    enabled = state.error == null,
+                                    onClick = { pick { make.password(uri, state.name) } },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.pages_as_pictures)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Image, contentDescription = null) },
+                                    enabled = state.error == null && state.pageCount != null,
+                                    onClick = { pick { showPictures = true } },
+                                )
                                 HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.contents_and_bookmarks)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Bookmarks, contentDescription = null) },
+                                    enabled = state.error == null && state.pageCount != null,
+                                    onClick = { pick { showContents = true } },
+                                )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.night_mode)) },
                                     leadingIcon = { Icon(Icons.Outlined.DarkMode, contentDescription = null) },
@@ -323,6 +350,28 @@ fun ReaderScreen(
         ShrinkDialog(
             onPick = { showShrink = false; make.shrink(uri, state.name, it) },
             onDismiss = { showShrink = false },
+        )
+    }
+    if (showPictures) {
+        PicturesDialog(
+            page = state.page,
+            pageCount = state.pageCount ?: 1,
+            onPick = { showPictures = false; make.pictures(uri, state.name, it) },
+            onDismiss = { showPictures = false },
+        )
+    }
+    if (showContents) {
+        ContentsSheet(
+            page = state.page,
+            bookmarks = bookmarks,
+            contents = contents,
+            onGo = { page ->
+                showContents = false
+                fragment?.goToPage(page)
+            },
+            onBookmark = vm::bookmark,
+            onRemove = vm::removeBookmark,
+            onDismiss = { showContents = false },
         )
     }
     if (showInfo) {

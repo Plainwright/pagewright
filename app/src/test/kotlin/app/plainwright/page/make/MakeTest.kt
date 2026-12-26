@@ -137,4 +137,13 @@ class MakeTest {
         assertEquals("Report (smaller).pdf", Shrink.copyName("Report.PDF"))
         assertEquals("Document (smaller).pdf", Shrink.copyName(" "))
     }
+
+    @Test
+    fun copiesAndPicturesHaveNamesThatSayWhatTheyAre() {
+        assertEquals("Report (locked).pdf", MakeViewModel.copyName("Report.PDF", "locked"))
+        assertEquals("Document (unlocked).pdf", MakeViewModel.copyName(" .pdf", "unlocked"))
+        assertEquals("Report page 3.jpg", PagePictures.pictureName("Report.pdf", 2, 9))
+        // As many digits as the last page has, so a gallery sorted by name shows them in order.
+        assertEquals("Report page 003.jpg", PagePictures.pictureName("Report", 2, 120))
+    }
 }
